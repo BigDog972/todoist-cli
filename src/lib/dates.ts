@@ -193,10 +193,17 @@ export function moveInstantToDay(
     const wallClock = new Date(existing + offsetAt(existing, timeZone)).toISOString().slice(11, 19)
     const targetAsUtc = Date.parse(`${day}T${wallClock}Z`)
     if (Number.isNaN(targetAsUtc)) return undefined
-    // The offset on `day` can differ from the one at `instant` across a daylight-saving change, so
-    // it is read near the target, then again at the instant that first guess gives.
-    const guess = targetAsUtc - offsetAt(targetAsUtc, timeZone)
-    const moved = targetAsUtc - offsetAt(guess, timeZone)
+    // A clock change near the target gives it one of the offsets in force a day either side of it.
+    // An offset whose instant shows that offset again is one at which the wall-clock time happens.
+    const before = offsetAt(targetAsUtc - 24 * HOUR_MS, timeZone)
+    const after = offsetAt(targetAsUtc + 24 * HOUR_MS, timeZone)
+    const moments = [before, after]
+        .map((offset) => targetAsUtc - offset)
+        .filter((moment) => targetAsUtc - offsetAt(moment, timeZone) === moment)
+    // A time that happens twice takes its first moment. A time the clocks skip takes the offset
+    // before the jump, which puts it after the jump by the jump's length, as `Temporal`'s default
+    // does: 00:30 on a day whose midnight is skipped becomes 01:30 that day.
+    const moved = moments.length > 0 ? Math.min(...moments) : targetAsUtc - before
     return `${new Date(moved).toISOString().slice(0, 19)}Z`
 }
 
