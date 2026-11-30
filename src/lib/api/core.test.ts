@@ -11,7 +11,7 @@ vi.mock('../auth.js', async (importOriginal) => {
 import { TodoistRequestError, TodoistSyncError } from '@todoist/sdk'
 import { getAuthMetadata } from '../auth.js'
 import { CliError, SyncCommandError } from '../errors.js'
-import { buildRescheduleDate, wrapApiError } from './core.js'
+import { buildRescheduleDate, buildRescheduleDue, wrapApiError } from './core.js'
 
 const mockGetAuthMetadata = vi.mocked(getAuthMetadata)
 
@@ -112,6 +112,40 @@ describe('buildRescheduleDate', () => {
             isRecurring: false,
         })
         expect(result).toBe('2026-03-20T10:00:00')
+    })
+})
+
+describe('buildRescheduleDue', () => {
+    it('sends no due string for a one-off task, so the API writes one for the new date', () => {
+        // A string sent with the date is kept as it is, so it would show the UTC time.
+        const due = buildRescheduleDue('2026-12-12', {
+            date: '2026-12-11T02:00:00Z',
+            string: 'Dec 10 2026 at 9pm',
+            isRecurring: false,
+            timezone: 'America/New_York',
+        })
+        expect(due).toStrictEqual({
+            date: '2026-12-13T02:00:00Z',
+            isRecurring: false,
+            timezone: 'America/New_York',
+            lang: undefined,
+        })
+    })
+
+    it("keeps a recurring task's string, which holds its recurrence", () => {
+        const due = buildRescheduleDue('2026-03-20', {
+            date: '2026-03-15T14:00:00',
+            string: 'every day at 2pm',
+            isRecurring: true,
+            lang: 'en',
+        })
+        expect(due).toStrictEqual({
+            date: '2026-03-20T14:00:00',
+            string: 'every day at 2pm',
+            isRecurring: true,
+            timezone: undefined,
+            lang: 'en',
+        })
     })
 })
 

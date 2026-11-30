@@ -562,24 +562,33 @@ export function buildRescheduleDate(inputDate: string, existingDue: DueDate): st
     return inputDate
 }
 
+/**
+ * The `due` an `item_update` sends to move a task to `newDate`. A recurring task keeps its
+ * string, which holds its recurrence. A one-off task sends none, so the API writes one for the
+ * new date: a string sent with the date is kept as it is, and for a task with a fixed timezone
+ * it would show the UTC time, such as `2026-12-13T02:00:00Z`.
+ */
+export function buildRescheduleDue(newDate: string, existingDue: DueDate) {
+    return {
+        date: buildRescheduleDate(newDate, existingDue),
+        ...(existingDue.isRecurring ? { string: existingDue.string } : {}),
+        isRecurring: existingDue.isRecurring,
+        timezone: existingDue.timezone ?? undefined,
+        lang: existingDue.lang ?? undefined,
+    }
+}
+
 export async function rescheduleTask(
     taskId: string,
     newDate: string,
     existingDue: DueDate,
 ): Promise<void> {
     const api = await getApi()
-    const finalDate = buildRescheduleDate(newDate, existingDue)
     await api.sync({
         commands: [
             createCommand('item_update', {
                 id: taskId,
-                due: {
-                    date: finalDate,
-                    string: existingDue.isRecurring ? existingDue.string : finalDate,
-                    isRecurring: existingDue.isRecurring,
-                    timezone: existingDue.timezone ?? undefined,
-                    lang: existingDue.lang ?? undefined,
-                },
+                due: buildRescheduleDue(newDate, existingDue),
             }),
         ],
     })
