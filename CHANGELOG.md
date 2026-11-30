@@ -1,3 +1,9 @@
+## [7.7.0](https://github.com/todoist/todoist-cli/compare/v7.6.3...v7.7.0) (2026-11-30)
+
+### Features
+
+* **section:** list archived sections and archive or unarchive by name ([#718](https://github.com/todoist/todoist-cli/issues/718)) ([6a9fa21](https://github.com/todoist/todoist-cli/commit/6a9fa2151ac1e057bf7ccba442cd1f96bf34bd44))
+
 ## [7.6.3](https://github.com/todoist/todoist-cli/compare/v7.6.2...v7.6.3) (2026-11-30)
 
 ### Bug Fixes
