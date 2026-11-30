@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
     addDays,
     dueDateDay,
+    dueDateWallClock,
     formatDateHeader,
     formatDateInTimezone,
     formatDateTime,
@@ -64,6 +65,38 @@ describe('dueDateDay', () => {
     it("places a fixed time on the machine's day when no time zone is given", () => {
         // The test run pins the machine's time zone to UTC.
         expect(dueDateDay('2026-01-28T23:30:00Z')).toBe('2026-01-28')
+    })
+})
+
+describe('dueDateWallClock', () => {
+    it.each([
+        ['a floating time', '2026-01-29T18:00:00', '2026-01-29 18:00'],
+        [
+            'a floating time with fractional seconds',
+            '2026-01-29T09:30:00.000000',
+            '2026-01-29 09:30',
+        ],
+    ])('keeps %s on its own clock, whatever the time zone', (_, dueDate, expected) => {
+        expect(dueDateWallClock(dueDate, 'Asia/Tokyo')).toBe(expected)
+        expect(dueDateWallClock(dueDate)).toBe(expected)
+    })
+
+    it('reads a fixed time on the clock of the time zone given', () => {
+        // 02:00 UTC on 29 January is 8 PM on the 28th in Chicago and 11 AM on the 29th in Tokyo.
+        expect(dueDateWallClock('2026-01-29T02:00:00Z', 'America/Chicago')).toBe('2026-01-28 20:00')
+        expect(dueDateWallClock('2026-01-29T02:00:00Z', 'Asia/Tokyo')).toBe('2026-01-29 11:00')
+        expect(dueDateWallClock('2026-01-29T02:00:00.000000Z', 'GMT -6:00')).toBe(
+            '2026-01-28 20:00',
+        )
+    })
+
+    it('reads midnight as 00:00', () => {
+        expect(dueDateWallClock('2026-01-29T06:00:00Z', 'America/Chicago')).toBe('2026-01-29 00:00')
+    })
+
+    it("reads a fixed time on the machine's clock when no time zone is given", () => {
+        // The test run pins the machine's time zone to UTC.
+        expect(dueDateWallClock('2026-01-28T23:30:00Z')).toBe('2026-01-28 23:30')
     })
 })
 

@@ -3,7 +3,7 @@ import { CliError } from '../../lib/errors.js'
 import { isQuiet } from '../../lib/global-args.js'
 import { printDryRun } from '../../lib/output.js'
 import { lenientIdRef } from '../../lib/refs.js'
-import { formatReminderTime } from './helpers.js'
+import { formatReminderTime, reminderFallbackTimezone } from './helpers.js'
 
 interface DeleteOptions {
     yes?: boolean
@@ -20,7 +20,7 @@ export async function deleteReminderCmd(reminderId: string, options: DeleteOptio
         throw new CliError('NOT_FOUND', `Reminder not found: ${id}`)
     }
 
-    const timeDesc = formatReminderTime(reminder)
+    const timeDesc = formatReminderTime(reminder, await reminderFallbackTimezone([reminder]))
 
     if (options.dryRun) {
         printDryRun('delete reminder', { Reminder: timeDesc })

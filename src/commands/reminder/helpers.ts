@@ -5,7 +5,9 @@ import {
     type Reminder,
 } from '@todoist/sdk'
 import chalk from 'chalk'
+import { getAccountTimezone } from '../../lib/api/core.js'
 import type { ReminderDue } from '../../lib/api/reminders.js'
+import { dueDateWallClock, isFixedInstant } from '../../lib/dates.js'
 import { formatDuration } from '../../lib/duration.js'
 import { CliError } from '../../lib/errors.js'
 
@@ -18,7 +20,7 @@ export type TimeReminder = Extract<Reminder, { type: 'absolute' | 'relative' }>
 interface ReminderLike {
     type: Reminder['type']
     minuteOffset?: number
-    due?: { date: string }
+    due?: { date: string; timezone?: string | null }
     isUrgent?: boolean
 }
 
@@ -26,14 +28,40 @@ export function formatUrgentBadge(isUrgent: boolean | undefined): string {
     return isUrgent ? ` ${chalk.red('[urgent]')}` : ''
 }
 
-export function formatReminderTime(reminder: ReminderLike): string {
-    if (reminder.type === 'relative' && reminder.minuteOffset != null) {
+function showsOffset(reminder: ReminderLike): reminder is ReminderLike & { minuteOffset: number } {
+    return reminder.type === 'relative' && reminder.minuteOffset != null
+}
+
+/**
+ * The time zone to read the given reminders' times in when a reminder names none of its own: the
+ * account's. Only looked up when one of them shows a time fixed in UTC without its own time zone,
+ * since a floating time is already on the account's clock.
+ */
+export async function reminderFallbackTimezone(
+    reminders: ReminderLike[],
+): Promise<string | undefined> {
+    const needsLookup = reminders.some(
+        (reminder) =>
+            !showsOffset(reminder) &&
+            reminder.due?.date != null &&
+            isFixedInstant(reminder.due.date) &&
+            !reminder.due.timezone,
+    )
+    return needsLookup ? getAccountTimezone() : undefined
+}
+
+/**
+ * A reminder's time for people to read. A time the API fixed in UTC (`...Z`) is shown on the
+ * clock of the reminder's own time zone, or of `fallbackTimeZone` when it names none.
+ */
+export function formatReminderTime(reminder: ReminderLike, fallbackTimeZone?: string): string {
+    if (showsOffset(reminder)) {
         return `${formatDuration(reminder.minuteOffset)} before due`
     }
     if (reminder.due?.date) {
         const date = reminder.due.date
         if (date.includes('T')) {
-            return `at ${date.replace('T', ' ').slice(0, 16)}`
+            return `at ${dueDateWallClock(date, reminder.due.timezone || fallbackTimeZone)}`
         }
         return `at ${date}`
     }

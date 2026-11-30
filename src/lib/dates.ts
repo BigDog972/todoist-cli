@@ -117,6 +117,11 @@ export function parseDateOption(value: string, option: '--since' | '--until'): n
 // A time with `Z` or an offset is a fixed instant; without one it is a floating wall-clock time.
 const FIXED_INSTANT = /T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i
 
+/** Whether a `due.date` is a fixed instant (`Z` or an offset) rather than a floating time or a day. */
+export function isFixedInstant(dueDate: string): boolean {
+    return FIXED_INSTANT.test(dueDate)
+}
+
 /**
  * The `YYYY-MM-DD` day a task's `due.date` falls on for the account, given the account's
  * `timeZone`. A date, or a floating time such as `2026-01-29T18:00:00`, is already on the
@@ -126,6 +131,21 @@ const FIXED_INSTANT = /T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/
 export function dueDateDay(dueDate: string, timeZone?: string): string {
     if (FIXED_INSTANT.test(dueDate)) return formatDateInTimezone(new Date(dueDate), timeZone)
     return dueDate.slice(0, 10)
+}
+
+/**
+ * The date and time a `due.date` with a time shows on a clock, as `YYYY-MM-DD HH:mm`. A floating
+ * time such as `2026-01-29T18:00:00` is already a wall-clock time, so it is kept as it is. A fixed
+ * time such as `2026-01-29T02:00:00Z` is an instant, read on the clock of `timeZone` (an IANA
+ * name or a Todoist fixed offset). Without a time zone, or with one `Intl` does not know, the
+ * machine's is used.
+ */
+export function dueDateWallClock(dueDate: string, timeZone?: string): string {
+    if (!FIXED_INSTANT.test(dueDate)) return dueDate.replace('T', ' ').slice(0, 16)
+    const parts = formatterIn(timeZone, 'wallClock').formatToParts(new Date(dueDate))
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((p) => p.type === type)?.value ?? ''
+    return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}`
 }
 
 const HOUR_MS = 60 * 60 * 1000
