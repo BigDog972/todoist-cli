@@ -1,3 +1,9 @@
+## [7.6.2](https://github.com/todoist/todoist-cli/compare/v7.6.1...v7.6.2) (2026-11-30)
+
+### Bug Fixes
+
+* **reminder:** show reminder times fixed in UTC on the local clock ([#712](https://github.com/todoist/todoist-cli/issues/712)) ([6a2ed60](https://github.com/todoist/todoist-cli/commit/6a2ed60025c803ca1e4f04747a161f19c554b6c8))
+
 ## [7.6.1](https://github.com/todoist/todoist-cli/compare/v7.6.0...v7.6.1) (2026-11-30)
 
 ### Bug Fixes
