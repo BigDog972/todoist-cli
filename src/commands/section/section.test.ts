@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/api/core.js', () => ({
     getApi: vi.fn(),
+    getAccountTimezone: vi.fn(async () => 'America/Chicago'),
 }))
 
+import { getAccountTimezone } from '../../lib/api/core.js'
 import { setupApiMock } from '../../test-support/api-mock.js'
 import { fixtures } from '../../test-support/fixtures.js'
 import { type MockApi, mockUnjoinedProject } from '../../test-support/mock-api.js'
@@ -12,6 +14,25 @@ import { registerSectionCommand } from './index.js'
 
 function createProgram() {
     return createTestProgram(registerSectionCommand)
+}
+
+// Archived on the evening of 1 November in Chicago, the account's zone in these
+// tests, which is already 2 November in UTC.
+const ARCHIVED_Q3 = {
+    ...fixtures.sections.planning,
+    name: 'Q3 planning',
+    isArchived: true,
+    archivedAt: new Date('2026-11-02T02:00:00Z'),
+}
+const ARCHIVED_Q2 = {
+    ...fixtures.sections.inProgress,
+    name: 'Q2 planning',
+    isArchived: true,
+    archivedAt: new Date('2026-08-01T12:00:00Z'),
+}
+
+function archivedPage(sections: Array<typeof ARCHIVED_Q3>, nextCursor: string | null = null) {
+    return { results: sections, nextCursor, total: sections.length, completedInfo: [] }
 }
 
 function expectSectionReorderCommand(
@@ -199,6 +220,115 @@ describe('section list', () => {
         const output = consoleSpy.mock.calls[0][0]
         const parsed = JSON.parse(output)
         expect(parsed.results[0].name).toBe('Planning')
+    })
+})
+
+describe('section archived', () => {
+    let mockApi: MockApi
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mockApi = setupApiMock()
+        mockApi.getProjects.mockResolvedValue({
+            results: [{ id: 'proj-1', name: 'Roadmap' }],
+            nextCursor: null,
+        })
+    })
+
+    it('lists the archived sections of a project, name first with the day archived in the account zone', async () => {
+        const consoleSpy = captureConsole()
+        mockApi.getArchivedSections.mockResolvedValue(archivedPage([ARCHIVED_Q3, ARCHIVED_Q2]))
+
+        await createProgram().parseAsync(['node', 'td', 'section', 'archived', 'Roadmap'])
+
+        expect(mockApi.getArchivedSections).toHaveBeenCalledWith(
+            expect.objectContaining({ projectId: 'proj-1' }),
+        )
+        expect(consoleSpy).toHaveBeenCalledWith('Q3 planning (id:sec-1)  archived 2026-11-01')
+        expect(consoleSpy).toHaveBeenCalledWith('Q2 planning (id:sec-2)  archived 2026-08-01')
+    })
+
+    it('accepts --project instead of the positional project', async () => {
+        captureConsole()
+
+        await createProgram().parseAsync([
+            'node',
+            'td',
+            'section',
+            'archived',
+            '--project',
+            'Roadmap',
+        ])
+
+        expect(mockApi.getArchivedSections).toHaveBeenCalledWith(
+            expect.objectContaining({ projectId: 'proj-1' }),
+        )
+    })
+
+    it('errors when both positional and --project are provided', async () => {
+        await expect(
+            createProgram().parseAsync([
+                'node',
+                'td',
+                'section',
+                'archived',
+                'Roadmap',
+                '--project',
+                'Work',
+            ]),
+        ).rejects.toThrow('Cannot specify project both as argument and --project flag')
+    })
+
+    it('says so when the project has no archived sections', async () => {
+        const consoleSpy = captureConsole()
+
+        await createProgram().parseAsync(['node', 'td', 'section', 'archived', 'Roadmap'])
+
+        expect(consoleSpy).toHaveBeenCalledWith('No archived sections.')
+    })
+
+    it('starts from --cursor and outputs JSON with --json', async () => {
+        const consoleSpy = captureConsole()
+        mockApi.getArchivedSections.mockResolvedValue(archivedPage([ARCHIVED_Q3], 'next-page'))
+
+        await createProgram().parseAsync([
+            'node',
+            'td',
+            'section',
+            'archived',
+            'Roadmap',
+            '--cursor',
+            'this-page',
+            '--limit',
+            '1',
+            '--json',
+        ])
+
+        expect(mockApi.getArchivedSections).toHaveBeenCalledWith({
+            projectId: 'proj-1',
+            cursor: 'this-page',
+            limit: 1,
+        })
+        const parsed = JSON.parse(consoleSpy.mock.calls[0][0])
+        expect(parsed.results.map((s: { name: string }) => s.name)).toEqual(['Q3 planning'])
+        expect(parsed.nextCursor).toBe('next-page')
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+    })
+
+    it('outputs only IDs with --ids-only', async () => {
+        const consoleSpy = captureConsole()
+        mockApi.getArchivedSections.mockResolvedValue(archivedPage([ARCHIVED_Q3]))
+
+        await createProgram().parseAsync([
+            'node',
+            'td',
+            'section',
+            'archived',
+            'Roadmap',
+            '--ids-only',
+        ])
+
+        expect(consoleSpy).toHaveBeenCalledWith('sec-1')
     })
 })
 
@@ -1117,6 +1247,40 @@ describe('section archive', () => {
         expect(mockApi.archiveSection).not.toHaveBeenCalled()
         expect(consoleSpy).toHaveBeenCalledWith('Section already archived.')
     })
+
+    it('archives a section found by name among the active sections of --project', async () => {
+        const consoleSpy = captureConsole()
+        mockApi.getProjects.mockResolvedValue({
+            results: [{ id: 'proj-1', name: 'Roadmap' }],
+            nextCursor: null,
+        })
+        mockApi.getSections
+            .mockResolvedValueOnce({
+                results: [{ ...fixtures.sections.inProgress, isArchived: false }],
+                nextCursor: 'page-2',
+            })
+            .mockResolvedValueOnce({
+                results: [{ ...fixtures.sections.done, isArchived: false }],
+                nextCursor: null,
+            })
+
+        await createProgram().parseAsync([
+            'node',
+            'td',
+            'section',
+            'archive',
+            'Done',
+            '--project',
+            'Roadmap',
+        ])
+
+        expect(mockApi.getSections).toHaveBeenLastCalledWith(
+            expect.objectContaining({ projectId: 'proj-1', cursor: 'page-2' }),
+        )
+        expect(mockApi.getSection).not.toHaveBeenCalled()
+        expect(mockApi.archiveSection).toHaveBeenCalledWith('sec-4')
+        expect(consoleSpy).toHaveBeenCalledWith('Archived: Done (id:sec-4)')
+    })
 })
 
 describe('section unarchive', () => {
@@ -1174,5 +1338,74 @@ describe('section unarchive', () => {
 
         expect(mockApi.unarchiveSection).not.toHaveBeenCalled()
         expect(consoleSpy).toHaveBeenCalledWith('Section is not archived.')
+    })
+
+    describe('by name with --project', () => {
+        beforeEach(() => {
+            mockApi.getProjects.mockResolvedValue({
+                results: [{ id: 'proj-1', name: 'Roadmap' }],
+                nextCursor: null,
+            })
+            mockApi.getArchivedSections
+                .mockResolvedValueOnce(archivedPage([ARCHIVED_Q2], 'page-2'))
+                .mockResolvedValueOnce(archivedPage([ARCHIVED_Q3]))
+        })
+
+        it('unarchives a section found among all pages of the archived sections', async () => {
+            const consoleSpy = captureConsole()
+
+            await createProgram().parseAsync([
+                'node',
+                'td',
+                'section',
+                'unarchive',
+                'Q3 planning',
+                '--project',
+                'Roadmap',
+            ])
+
+            expect(mockApi.getArchivedSections).toHaveBeenLastCalledWith(
+                expect.objectContaining({ projectId: 'proj-1', cursor: 'page-2' }),
+            )
+            expect(mockApi.getSection).not.toHaveBeenCalled()
+            expect(mockApi.unarchiveSection).toHaveBeenCalledWith('sec-1')
+            expect(consoleSpy).toHaveBeenCalledWith('Unarchived: Q3 planning (id:sec-1)')
+        })
+
+        it('errors when no archived section in the project has that name', async () => {
+            await expect(
+                createProgram().parseAsync([
+                    'node',
+                    'td',
+                    'section',
+                    'unarchive',
+                    'Q4 planning',
+                    '--project',
+                    'Roadmap',
+                ]),
+            ).rejects.toMatchObject({
+                code: 'SECTION_NOT_FOUND',
+                message: 'Section "Q4 planning" not found among archived sections in project.',
+            })
+            expect(mockApi.unarchiveSection).not.toHaveBeenCalled()
+        })
+
+        it('previews with --dry-run without unarchiving', async () => {
+            const consoleSpy = captureConsole()
+
+            await createProgram().parseAsync([
+                'node',
+                'td',
+                'section',
+                'unarchive',
+                'Q3 planning',
+                '--project',
+                'Roadmap',
+                '--dry-run',
+            ])
+
+            expect(mockApi.unarchiveSection).not.toHaveBeenCalled()
+            expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Q3 planning'))
+        })
     })
 })

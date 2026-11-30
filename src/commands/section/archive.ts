@@ -1,15 +1,16 @@
 import { getApi } from '../../lib/api/core.js'
 import { isQuiet } from '../../lib/global-args.js'
 import { printDryRun } from '../../lib/output.js'
-import { lenientIdRef } from '../../lib/refs.js'
+import { lenientIdRef, resolveSectionInProject } from '../../lib/refs.js'
 
 export async function archiveSection(
-    sectionId: string,
-    options: { dryRun?: boolean },
+    sectionRef: string,
+    options: { project?: string; dryRun?: boolean },
 ): Promise<void> {
-    const id = lenientIdRef(sectionId, 'section')
     const api = await getApi()
-    const section = await api.getSection(id)
+    const section = options.project
+        ? await resolveSectionInProject(api, sectionRef, options.project, 'active')
+        : await api.getSection(lenientIdRef(sectionRef, 'section'))
 
     if (section.isArchived) {
         console.log('Section already archived.')
@@ -21,6 +22,6 @@ export async function archiveSection(
         return
     }
 
-    await api.archiveSection(id)
-    if (!isQuiet()) console.log(`Archived: ${section.name} (id:${id})`)
+    await api.archiveSection(section.id)
+    if (!isQuiet()) console.log(`Archived: ${section.name} (id:${section.id})`)
 }
