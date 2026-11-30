@@ -6,6 +6,7 @@ import {
     formatDateHeader,
     formatDateInTimezone,
     formatDateTime,
+    moveInstantToDay,
     parseLocalDate,
     startOfDayInTimezone,
 } from './dates.js'
@@ -97,6 +98,37 @@ describe('dueDateWallClock', () => {
     it("reads a fixed time on the machine's clock when no time zone is given", () => {
         // The test run pins the machine's time zone to UTC.
         expect(dueDateWallClock('2026-01-28T23:30:00Z')).toBe('2026-01-28 23:30')
+    })
+})
+
+describe('moveInstantToDay', () => {
+    it.each([
+        // Chile's clocks jump from 00:00 to 01:00 on Sep 6 2026, so 00:30 doesn't exist that day.
+        [
+            'a time a clock change skips at midnight, to just after the jump on the same day',
+            '2026-09-05T04:30:00Z',
+            '2026-09-06',
+            'America/Santiago',
+            '2026-09-06T04:30:00Z',
+        ],
+        // New York's clocks jump from 02:00 to 03:00 on Mar 8 2026.
+        [
+            'a time a clock change skips, forward by the length of the jump',
+            '2026-03-07T07:30:00Z',
+            '2026-03-08',
+            'America/New_York',
+            '2026-03-08T07:30:00Z',
+        ],
+        // 01:30 happens twice in New York on Nov 1 2026: first in EDT, then in EST.
+        [
+            'a time a clock change repeats, to its first occurrence',
+            '2026-10-31T05:30:00Z',
+            '2026-11-01',
+            'America/New_York',
+            '2026-11-01T05:30:00Z',
+        ],
+    ])('moves %s', (_, instant, day, timeZone, expected) => {
+        expect(moveInstantToDay(instant, day, timeZone)).toBe(expected)
     })
 })
 
