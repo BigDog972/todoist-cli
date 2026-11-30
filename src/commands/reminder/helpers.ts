@@ -20,7 +20,7 @@ export type TimeReminder = Extract<Reminder, { type: 'absolute' | 'relative' }>
 interface ReminderLike {
     type: Reminder['type']
     minuteOffset?: number
-    due?: { date: string; timezone?: string | null }
+    due?: { date: string }
     isUrgent?: boolean
 }
 
@@ -33,39 +33,41 @@ function showsOffset(reminder: ReminderLike): reminder is ReminderLike & { minut
 }
 
 /**
- * The time zone to read the given reminders' times in when a reminder names none of its own: the
- * account's. Only looked up when one of them shows a time fixed in UTC without its own time zone,
- * since a floating time is already on the account's clock.
+ * The account's time zone, which a reminder time fixed in UTC is read on, as a task's is. Only
+ * looked up when one of the reminders shows such a time, since a floating time is already on the
+ * account's clock.
  */
-export async function reminderFallbackTimezone(
-    reminders: ReminderLike[],
-): Promise<string | undefined> {
+export async function reminderTimezone(reminders: ReminderLike[]): Promise<string | undefined> {
     const needsLookup = reminders.some(
         (reminder) =>
             !showsOffset(reminder) &&
             reminder.due?.date != null &&
-            isFixedInstant(reminder.due.date) &&
-            !reminder.due.timezone,
+            isFixedInstant(reminder.due.date),
     )
     return needsLookup ? getAccountTimezone() : undefined
 }
 
 /**
  * A reminder's time for people to read. A time the API fixed in UTC (`...Z`) is shown on the
- * clock of the reminder's own time zone, or of `fallbackTimeZone` when it names none.
+ * clock of `timeZone`, the account's.
  */
-export function formatReminderTime(reminder: ReminderLike, fallbackTimeZone?: string): string {
+export function formatReminderTime(reminder: ReminderLike, timeZone?: string): string {
     if (showsOffset(reminder)) {
         return `${formatDuration(reminder.minuteOffset)} before due`
     }
     if (reminder.due?.date) {
         const date = reminder.due.date
         if (date.includes('T')) {
-            return `at ${dueDateWallClock(date, reminder.due.timezone || fallbackTimeZone)}`
+            return `at ${dueDateWallClock(date, timeZone)}`
         }
         return `at ${date}`
     }
     return 'unknown time'
+}
+
+/** One reminder's time for people to read, looking the account's time zone up if it needs it. */
+export async function describeReminderTime(reminder: ReminderLike): Promise<string> {
+    return formatReminderTime(reminder, await reminderTimezone([reminder]))
 }
 
 export function formatLocationReminderRow(reminder: LocationReminder): string {

@@ -30,6 +30,7 @@ import {
     updateLocationReminder,
     updateReminder,
 } from '../../lib/api/reminders.js'
+import { resetGlobalArgs } from '../../lib/global-args.js'
 import { registerReminderCommand } from './index.js'
 
 import { setupApiMock } from '../../test-support/api-mock.js'
@@ -362,11 +363,13 @@ describe('reminder list', () => {
             return consoleSpy
         }
 
-        it("is shown on the clock of the reminder's own time zone", async () => {
+        it("is shown on the account's clock, not the reminder's own time zone", async () => {
+            // The account has moved to Madrid since: 12:00 UTC on 15 June is 2:00 PM there.
+            vi.mocked(getAccountTimezone).mockResolvedValueOnce('Europe/Madrid')
+
             const consoleSpy = await listOne(fixedReminder)
 
-            expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('at 2027-06-15 07:00'))
-            expect(getAccountTimezone).not.toHaveBeenCalled()
+            expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('at 2027-06-15 14:00'))
         })
 
         it("is shown on the account's clock when the reminder names no time zone", async () => {
@@ -868,7 +871,7 @@ describe('reminder delete', () => {
         const program = createProgram()
         const consoleSpy = captureConsole()
 
-        // 12:00 UTC on 15 June is 7:00 AM in Chicago, the reminder's time zone.
+        // 12:00 UTC on 15 June is 7:00 AM in Chicago, the account's time zone.
         mockFetchReminders.mockResolvedValue([
             {
                 id: 'rem-1',
@@ -903,6 +906,41 @@ describe('reminder delete', () => {
 
         expect(mockDeleteReminder).toHaveBeenCalledWith('rem-123')
         expect(consoleSpy).toHaveBeenCalledWith('Deleted reminder: 1h before due (id:rem-123)')
+    })
+
+    it("does not look the account's time zone up for a quiet delete it does not describe", async () => {
+        const originalArgv = process.argv
+        process.argv = ['node', 'td', '--quiet', 'reminder', 'delete', 'id:rem-1', '--yes']
+        resetGlobalArgs()
+        try {
+            const consoleSpy = captureConsole()
+            mockFetchReminders.mockResolvedValue([
+                {
+                    id: 'rem-1',
+                    itemId: 'task-1',
+                    type: 'absolute',
+                    due: { date: '2027-06-15T12:00:00Z' },
+                    isDeleted: false,
+                },
+            ])
+            mockDeleteReminder.mockResolvedValue(undefined)
+
+            await createProgram().parseAsync([
+                'node',
+                'td',
+                'reminder',
+                'delete',
+                'id:rem-1',
+                '--yes',
+            ])
+
+            expect(mockDeleteReminder).toHaveBeenCalledWith('rem-1')
+            expect(getAccountTimezone).not.toHaveBeenCalled()
+            expect(consoleSpy).not.toHaveBeenCalled()
+        } finally {
+            process.argv = originalArgv
+            resetGlobalArgs()
+        }
     })
 
     it('rejects plain text references', async () => {
