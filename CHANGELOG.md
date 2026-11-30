@@ -1,3 +1,9 @@
+## [7.6.1](https://github.com/todoist/todoist-cli/compare/v7.6.0...v7.6.1) (2026-11-30)
+
+### Bug Fixes
+
+* **task:** keep a task's time when td task reschedule moves its day ([#709](https://github.com/todoist/todoist-cli/issues/709)) ([a8eb8f6](https://github.com/todoist/todoist-cli/commit/a8eb8f6050860a84f40a0f2045f1a2b1f95415fd)), closes [todoist/todoist-mcp#777](https://github.com/todoist/todoist-mcp/issues/777)
+
 ## [7.6.0](https://github.com/todoist/todoist-cli/compare/v7.5.6...v7.6.0) (2026-11-27)
 
 ### Features
