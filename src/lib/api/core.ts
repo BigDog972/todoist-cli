@@ -12,7 +12,7 @@ import {
 } from '@todoist/sdk'
 import { buildReloginCommand } from '../auth-flags.js'
 import { getAuthMetadata, resolveActiveUser } from '../auth.js'
-import { toIntlTimeZone } from '../dates.js'
+import { moveInstantToDay, toIntlTimeZone } from '../dates.js'
 import { CliError, SyncCommandError } from '../errors.js'
 import { type AdditionalScopeFlag, oauthScopeFor } from '../oauth-scopes.js'
 import { ensureWriteAllowed, isMutatingApiMethod, isMutatingSyncPayload } from '../permissions.js'
@@ -549,11 +549,33 @@ export async function completeTaskForever(taskId: string): Promise<void> {
 
 export function buildRescheduleDate(inputDate: string, existingDue: DueDate): string {
     const isInputDateOnly = !inputDate.includes('T')
-    if (isInputDateOnly && existingDue.datetime) {
-        const timePart = existingDue.datetime.substring(10)
+    // API v1 sends a timed task's time in `due.date`: `2026-12-10T15:00:00`, or UTC with a `Z`
+    // for a task with a fixed timezone.
+    const timePart = existingDue.date.substring(10)
+    if (isInputDateOnly && timePart) {
+        if (timePart.endsWith('Z') && existingDue.timezone) {
+            const moved = moveInstantToDay(existingDue.date, inputDate, existingDue.timezone)
+            if (moved) return moved
+        }
         return inputDate + timePart
     }
     return inputDate
+}
+
+/**
+ * The `due` an `item_update` sends to move a task to `newDate`. A recurring task keeps its
+ * string, which holds its recurrence. A one-off task sends none, so the API writes one for the
+ * new date: a string sent with the date is kept as it is, and for a task with a fixed timezone
+ * it would show the UTC time, such as `2026-12-13T02:00:00Z`.
+ */
+export function buildRescheduleDue(newDate: string, existingDue: DueDate) {
+    return {
+        date: buildRescheduleDate(newDate, existingDue),
+        ...(existingDue.isRecurring ? { string: existingDue.string } : {}),
+        isRecurring: existingDue.isRecurring,
+        timezone: existingDue.timezone ?? undefined,
+        lang: existingDue.lang ?? undefined,
+    }
 }
 
 export async function rescheduleTask(
@@ -562,18 +584,11 @@ export async function rescheduleTask(
     existingDue: DueDate,
 ): Promise<void> {
     const api = await getApi()
-    const finalDate = buildRescheduleDate(newDate, existingDue)
     await api.sync({
         commands: [
             createCommand('item_update', {
                 id: taskId,
-                due: {
-                    date: finalDate,
-                    string: existingDue.isRecurring ? existingDue.string : finalDate,
-                    isRecurring: existingDue.isRecurring,
-                    timezone: existingDue.timezone ?? undefined,
-                    lang: existingDue.lang ?? undefined,
-                },
+                due: buildRescheduleDue(newDate, existingDue),
             }),
         ],
     })
