@@ -1,6 +1,7 @@
 import type { Task } from '@todoist/sdk'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fixtures } from '../test-support/fixtures.js'
+import { getAccountTimezone } from './api/core.js'
 import type { ChildrenResult, ProjectChild, TaskChild } from './children.js'
 import { BaseCliError } from './errors.js'
 import { isAccessible, resetGlobalArgs } from './global-args.js'
@@ -20,6 +21,19 @@ import {
     formatTaskView,
     processChildrenJson,
 } from './output.js'
+
+vi.mock('./api/core.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./api/core.js')>()),
+    getAccountTimezone: vi.fn(),
+}))
+
+// 9 PM in Chicago on Nov 30, a recurring time fixed to the account's zone: the API sends it in UTC.
+const fixedEveningDue = {
+    date: '2026-12-01T03:00:00Z',
+    string: 'every day at 21:00',
+    isRecurring: true,
+    timezone: 'America/Chicago',
+}
 
 describe('formatPriority', () => {
     it('maps API priority 4 to p1 (highest)', async () => {
@@ -71,9 +85,42 @@ describe('formatDue', () => {
         const due = { date: '2026-01-15', isRecurring: false } as unknown as Task['due']
         expect(formatDue(due)).toBe('2026-01-15')
     })
+
+    it("dates a recurring time fixed in UTC by the account's day", () => {
+        expect(formatDue(fixedEveningDue, 'America/Chicago')).toBe('Nov 30 (every day at 21:00)')
+    })
+
+    it("dates a fixed morning time east of UTC by the account's day", () => {
+        // 8 AM in Tokyo on Dec 1 is still Nov 30 in UTC.
+        const due = {
+            ...fixedEveningDue,
+            date: '2026-11-30T23:00:00Z',
+            string: 'every day at 08:00',
+            timezone: 'Asia/Tokyo',
+        }
+        expect(formatDue(due, 'Asia/Tokyo')).toBe('Dec 1 (every day at 08:00)')
+    })
+
+    it('keeps the date of a floating recurring time', () => {
+        const due = { date: '2026-11-30T21:00:00', string: 'every day at 21:00', isRecurring: true }
+        expect(formatDue(due, 'Asia/Tokyo')).toBe('Nov 30 (every day at 21:00)')
+    })
 })
 
 describe('formatTaskRow', () => {
+    it("dates a recurring time fixed in UTC by the account's day", async () => {
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+        const task = { ...fixtures.tasks.basic, due: fixedEveningDue }
+        const result = await formatTaskRow({ task, accessible: true })
+        expect(result).toContain('due:Nov 30 (every day at 21:00)')
+    })
+
+    it('does not look up the account for a floating due date', async () => {
+        vi.mocked(getAccountTimezone).mockClear()
+        await formatTaskRow({ task: fixtures.tasks.withDue })
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+    })
+
     it('returns two-line format with indented content on first line', async () => {
         const task = fixtures.tasks.basic
         const result = await formatTaskRow({ task })
@@ -245,6 +292,28 @@ describe('formatTaskView', () => {
         const result = await formatTaskView({ task })
         expect(result).toContain('Due:')
         expect(result).toContain('today')
+    })
+
+    it("dates a recurring time fixed in UTC by the account's day", async () => {
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+        const task = { ...fixtures.tasks.basic, due: fixedEveningDue }
+        const result = await formatTaskView({ task })
+        expect(result).toContain('Due:      Nov 30 (every day at 21:00)')
+    })
+
+    it("dates a subtask's recurring time fixed in UTC by the account's day", async () => {
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+        const child = {
+            ...fixtures.tasks.basic,
+            id: 'child-1',
+            due: fixedEveningDue,
+            hasChildren: false,
+        }
+        const result = await formatTaskView({
+            task: fixtures.tasks.basic,
+            children: { childCount: 1, children: [child] },
+        })
+        expect(result).toContain('due: Nov 30 (every day at 21:00)')
     })
 
     it('omits due date when not present', async () => {

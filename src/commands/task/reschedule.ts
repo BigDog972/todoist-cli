@@ -1,7 +1,7 @@
 import { getApi, rescheduleTask as rescheduleTaskSync } from '../../lib/api/core.js'
 import { CliError } from '../../lib/errors.js'
 import { isQuiet } from '../../lib/global-args.js'
-import { formatDue, formatJson, printDryRun } from '../../lib/output.js'
+import { dueTimezone, formatDue, formatJson, printDryRun } from '../../lib/output.js'
 import { resolveTaskRef } from '../../lib/refs.js'
 
 export async function rescheduleTask(
@@ -46,7 +46,7 @@ export async function rescheduleTask(
 
     if (!isQuiet()) {
         console.log(`Rescheduled: ${updated.content} (id:${task.id})`)
-        const due = formatDue(updated.due)
+        const due = formatDue(updated.due, await dueTimezone([updated.due]))
         if (due) {
             console.log(`Due: ${due}`)
         }
