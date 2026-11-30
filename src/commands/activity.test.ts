@@ -135,6 +135,78 @@ describe('activity command', () => {
         )
     })
 
+    describe('event times', () => {
+        function mockOneEvent(eventDate: string) {
+            mockApi.getActivityLogs.mockResolvedValue({
+                results: [
+                    {
+                        id: 'event-1',
+                        objectType: 'task',
+                        objectId: 'task-1',
+                        eventType: 'completed',
+                        eventDate: new Date(eventDate),
+                        parentProjectId: 'proj-1',
+                        parentItemId: null,
+                        initiatorId: 'user-1',
+                        extraData: { content: 'Buy groceries' },
+                    },
+                ],
+                nextCursor: null,
+            })
+            mockApi.getProjects.mockResolvedValue({
+                results: [{ id: 'proj-1', name: 'Shopping' }],
+                nextCursor: null,
+            })
+        }
+
+        function printed(): string {
+            return consoleSpy.mock.calls.flat().join('\n')
+        }
+
+        it("shows an event's time on the account's clock, not the machine's", async () => {
+            // The test run pins the machine to UTC. 02:00 UTC on 11 January is 8 PM on the 10th
+            // in Chicago.
+            vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+            mockOneEvent('2025-01-11T02:00:00Z')
+
+            await createProgram().parseAsync(['node', 'td', 'activity'])
+
+            expect(printed()).toContain('01-10 20:00')
+            expect(printed()).not.toContain('01-11 02:00')
+        })
+
+        it('reads a Todoist fixed offset', async () => {
+            vi.mocked(getAccountTimezone).mockResolvedValueOnce('GMT +5:30')
+            mockOneEvent('2025-01-10T20:00:00Z')
+
+            await createProgram().parseAsync(['node', 'td', 'activity'])
+
+            expect(printed()).toContain('01-11 01:30')
+        })
+
+        it('looks the time zone up once when --since already needed it', async () => {
+            vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+            mockOneEvent('2025-01-11T02:00:00Z')
+
+            await createProgram().parseAsync(['node', 'td', 'activity', '--since', '2025-01-10'])
+
+            expect(getAccountTimezone).toHaveBeenCalledTimes(1)
+            expect(printed()).toContain('01-10 20:00')
+        })
+
+        it.each([['--json'], ['--ndjson']])(
+            'does not look the time zone up for %s, which prints the instant',
+            async (flag) => {
+                mockOneEvent('2025-01-11T02:00:00Z')
+
+                await createProgram().parseAsync(['node', 'td', 'activity', flag])
+
+                expect(getAccountTimezone).not.toHaveBeenCalled()
+                expect(printed()).toContain('2025-01-11T02:00:00.000Z')
+            },
+        )
+    })
+
     describe('--since and --until', () => {
         function runActivity(...flags: string[]) {
             return createProgram().parseAsync(['node', 'td', 'activity', ...flags])
