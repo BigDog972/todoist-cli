@@ -1,19 +1,39 @@
 import { fetchNotifications, type Notification } from '../../lib/api/notifications.js'
+import { formatDateInTimezone } from '../../lib/dates.js'
 import { CliError } from '../../lib/errors.js'
 import { extractId, isIdRef } from '../../lib/refs.js'
 
-export function formatRelativeTime(date: Date): string {
-    const now = new Date()
+const DAY_MS = 86_400_000
+const WEEK_MS = 7 * DAY_MS
+
+/**
+ * Whether `formatRelativeTime` shows `date` as a calendar day, which needs the account's time
+ * zone, rather than as a time ago, which needs none.
+ */
+export function isShownAsDay(date: Date, now = new Date()): boolean {
+    return now.getTime() - date.getTime() >= WEEK_MS
+}
+
+/**
+ * How long before `now` `date` was, such as `5m ago` or `3d ago`. From a week on it is the day
+ * instead, such as `Nov 7`, on the account's `timeZone` (from `getAccountTimezone()`), not the
+ * machine's. Give it the `now` that `isShownAsDay` was given, so the two agree.
+ */
+export function formatRelativeTime(date: Date, timeZone?: string, now = new Date()): string {
     const diffMs = now.getTime() - date.getTime()
     const diffMin = Math.floor(diffMs / 60000)
     const diffHour = Math.floor(diffMs / 3600000)
-    const diffDay = Math.floor(diffMs / 86400000)
+    const diffDay = Math.floor(diffMs / DAY_MS)
 
     if (diffMin < 1) return 'just now'
     if (diffMin < 60) return `${diffMin}m ago`
     if (diffHour < 24) return `${diffHour}h ago`
-    if (diffDay < 7) return `${diffDay}d ago`
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    if (!isShownAsDay(date, now)) return `${diffDay}d ago`
+    const [year, month, day] = formatDateInTimezone(date, timeZone).split('-').map(Number)
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+    })
 }
 
 export function formatNotificationDetails(n: Notification): string {

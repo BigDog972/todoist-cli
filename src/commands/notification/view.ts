@@ -1,3 +1,5 @@
+import { getAccountTimezone } from '../../lib/api/core.js'
+import { formatDateTime } from '../../lib/dates.js'
 import type { ViewOptions } from '../../lib/options.js'
 import {
     formatNotificationDetails,
@@ -7,7 +9,12 @@ import {
 } from './helpers.js'
 
 export async function viewNotification(idRef: string, options: ViewOptions): Promise<void> {
-    const n = await resolveNotification(idRef)
+    // The received time is shown on the account's clock, so look the zone up while the
+    // notification loads. `--json` prints the raw timestamp and needs no lookup.
+    const [n, timezone] = await Promise.all([
+        resolveNotification(idRef),
+        options.json ? undefined : getAccountTimezone(),
+    ])
 
     if (options.json) {
         console.log(JSON.stringify(stripInvitationSecret(n), null, 2))
@@ -25,7 +32,9 @@ export async function viewNotification(idRef: string, options: ViewOptions): Pro
     if (n.task?.content) {
         console.log(`Task:       ${n.task.content}`)
     }
-    console.log(`Received:   ${formatRelativeTime(n.createdAt)} (${n.createdAt.toLocaleString()})`)
+    console.log(
+        `Received:   ${formatRelativeTime(n.createdAt, timezone)} (${formatDateTime(n.createdAt, timezone)})`,
+    )
     console.log(`Status:     ${n.isUnread ? 'Unread' : 'Read'}`)
 
     console.log('')
