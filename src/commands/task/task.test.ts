@@ -11,13 +11,14 @@ vi.mock('../../lib/api/core.js', () => ({
     getApi: vi.fn(),
     completeTaskForever: vi.fn(),
     rescheduleTask: vi.fn(),
+    getAccountTimezone: vi.fn(async () => 'America/Chicago'),
 }))
 
 vi.mock('../../lib/browser.js', () => ({
     openInBrowser: vi.fn(),
 }))
 
-import { completeTaskForever, rescheduleTask } from '../../lib/api/core.js'
+import { completeTaskForever, getAccountTimezone, rescheduleTask } from '../../lib/api/core.js'
 import { openInBrowser } from '../../lib/browser.js'
 import { enableMutationJson } from '../../lib/mutation-json.js'
 import { setupApiMock } from '../../test-support/api-mock.js'
@@ -395,13 +396,46 @@ describe('task view', () => {
             labels: [],
             due: null,
             url: 'https://todoist.com/task/1',
-            addedAt: '2026-01-01T00:00:00Z',
+            addedAt: new Date('2026-01-01T00:00:00Z'),
         })
         mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
 
         await program.parseAsync(['node', 'td', 'task', 'view', 'id:task-1', '--full'])
 
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Metadata'))
+    })
+
+    it('shows the created time on the account clock with --full', async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole()
+
+        // 03:30 UTC on Jan 2 is still the evening of Jan 1 in Chicago.
+        mockApi.getTask.mockResolvedValue({
+            ...fixtures.tasks.basic,
+            addedAt: new Date('2026-01-02T03:30:00Z'),
+        })
+        mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
+
+        await program.parseAsync(['node', 'td', 'task', 'view', 'id:task-1', '--full'])
+
+        const output = consoleSpy.mock.calls.map((c) => c[0]).join('\n')
+        expect(output.split('\n')).toContain('Created:   Jan 1, 2026, 9:30 PM')
+    })
+
+    it('does not look up the time zone without --full', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        mockApi.getTask.mockResolvedValue({
+            ...fixtures.tasks.basic,
+            addedAt: new Date('2026-01-02T03:30:00Z'),
+        })
+        mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
+
+        await program.parseAsync(['node', 'td', 'task', 'view', 'id:task-1'])
+        await program.parseAsync(['node', 'td', 'task', 'view', 'id:task-1', '--full', '--json'])
+
+        expect(getAccountTimezone).not.toHaveBeenCalled()
     })
 })
 

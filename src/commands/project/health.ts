@@ -1,5 +1,6 @@
 import chalk from 'chalk'
-import { getApi } from '../../lib/api/core.js'
+import { getAccountTimezone, getApi } from '../../lib/api/core.js'
+import { formatDateTime } from '../../lib/dates.js'
 import { formatHealthStatus } from '../../lib/output.js'
 import { resolveProjectRef } from '../../lib/refs.js'
 
@@ -28,7 +29,8 @@ export async function showProjectHealth(ref: string, options: { json?: boolean }
     console.log(statusLine)
 
     if (health.updatedAt) {
-        console.log(`  Updated: ${health.updatedAt}`)
+        const timeZone = await getAccountTimezone()
+        console.log(`  Updated: ${formatDateTime(health.updatedAt, timeZone)}`)
     }
 
     if (health.description) {

@@ -14,6 +14,7 @@ vi.mock('../../lib/api/core.js', async (importOriginal) => {
     return {
         ...actual,
         getApi: vi.fn(),
+        getAccountTimezone: vi.fn(async () => 'America/Chicago'),
     }
 })
 
@@ -25,7 +26,7 @@ vi.mock('../../lib/auth.js', async (importOriginal) => {
     }
 })
 
-import { wrapApiError } from '../../lib/api/core.js'
+import { getAccountTimezone, wrapApiError } from '../../lib/api/core.js'
 import { getAuthMetadata } from '../../lib/auth.js'
 import { CliError } from '../../lib/errors.js'
 import { resetGlobalArgs } from '../../lib/global-args.js'
@@ -375,6 +376,21 @@ describe('apps view', () => {
         const output = consoleSpy.mock.calls[0][0] as string
         expect(output.split('\n')).toHaveLength(1)
         expect(JSON.parse(output).id).toBe('9909')
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+    })
+
+    it("shows the created day on the account's calendar, not the UTC day", async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole()
+
+        // 16:56 UTC on Mar 13 is already Mar 14 in Auckland.
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('Pacific/Auckland')
+        mockApi.getApp.mockResolvedValue(APP_A_DETAIL)
+
+        await program.parseAsync(['node', 'td', 'apps', 'view', 'id:9909'])
+
+        const output = consoleSpy.mock.calls.map((c) => c[0]).join('\n')
+        expect(output).toContain('Created:            2020-03-14')
     })
 })
 

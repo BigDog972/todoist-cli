@@ -209,6 +209,8 @@ export interface FormatTaskViewOptions {
     full?: boolean
     raw?: boolean
     accessible?: boolean
+    /** The account's time zone, for the created time `full` shows. */
+    timeZone?: string
 }
 
 export async function formatTaskView({
@@ -220,6 +222,7 @@ export async function formatTaskView({
     full = false,
     raw = false,
     accessible,
+    timeZone,
 }: FormatTaskViewOptions): Promise<string> {
     const lines: string[] = []
     const content = raw ? task.content : await renderMarkdown(task.content)
@@ -269,7 +272,11 @@ export async function formatTaskView({
     if (full) {
         lines.push('')
         lines.push(chalk.dim('--- Metadata ---'))
-        if (task.addedAt) lines.push(`Created:   ${task.addedAt}`)
+        if (task.addedAt) {
+            // Loaded here: this module is on every command's startup path, dates.ts is not.
+            const { formatDateTime } = await import('./dates.js')
+            lines.push(`Created:   ${formatDateTime(task.addedAt, timeZone)}`)
+        }
         if (task.addedByUid) lines.push(`Creator:   ${task.addedByUid}`)
         if (task.responsibleUid) lines.push(`Assignee:  ${task.responsibleUid}`)
         if (task.parentId) lines.push(`Parent:    ${task.parentId}`)

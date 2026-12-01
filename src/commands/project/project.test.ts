@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/api/core.js', () => ({
     getApi: vi.fn(),
+    getAccountTimezone: vi.fn(async () => 'America/Chicago'),
 }))
 
 vi.mock('../../lib/api/workspaces.js', () => ({
@@ -20,7 +21,7 @@ vi.mock('../../lib/markdown.js', () => ({
     renderMarkdown: vi.fn(async (s: string) => s),
 }))
 
-import { getApi } from '../../lib/api/core.js'
+import { getAccountTimezone, getApi } from '../../lib/api/core.js'
 import { fetchWorkspaceFolders, fetchWorkspaces, type Workspace } from '../../lib/api/workspaces.js'
 import { openInBrowser } from '../../lib/browser.js'
 import { renderMarkdown } from '../../lib/markdown.js'
@@ -2602,6 +2603,45 @@ describe('project health', () => {
 
         const output = consoleSpy.mock.calls[0]?.[0] as string
         expect(JSON.parse(output)).toMatchObject({ status: 'ON_TRACK' })
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+    })
+
+    it('shows when the health was updated on the account clock', async () => {
+        const program = createProgram()
+
+        mockApi.getProjects.mockResolvedValue({
+            results: [{ id: 'proj-1', name: 'Work' }],
+            nextCursor: null,
+        })
+        // 03:30 UTC on Jan 2 is still the evening of Jan 1 in Chicago.
+        mockApi.getProjectHealth.mockResolvedValue({
+            status: 'ON_TRACK',
+            isStale: false,
+            updateInProgress: false,
+            updatedAt: new Date('2026-01-02T03:30:00Z'),
+        })
+
+        await program.parseAsync(['node', 'td', 'project', 'health', 'Work'])
+
+        expect(consoleSpy).toHaveBeenCalledWith('  Updated: Jan 1, 2026, 9:30 PM')
+    })
+
+    it('does not look up the time zone when the health was never updated', async () => {
+        const program = createProgram()
+
+        mockApi.getProjects.mockResolvedValue({
+            results: [{ id: 'proj-1', name: 'Work' }],
+            nextCursor: null,
+        })
+        mockApi.getProjectHealth.mockResolvedValue({
+            status: 'UNKNOWN',
+            isStale: true,
+            updateInProgress: false,
+        })
+
+        await program.parseAsync(['node', 'td', 'project', 'health', 'Work'])
+
+        expect(getAccountTimezone).not.toHaveBeenCalled()
     })
 })
 
