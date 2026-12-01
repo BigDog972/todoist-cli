@@ -437,6 +437,21 @@ describe('task view', () => {
 
         expect(getAccountTimezone).not.toHaveBeenCalled()
     })
+
+    it('does not look up the time zone with --full when the task has no created time', async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole()
+
+        mockApi.getTask.mockResolvedValue({ ...fixtures.tasks.basic, addedAt: null })
+        mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
+
+        await program.parseAsync(['node', 'td', 'task', 'view', 'id:task-1', '--full'])
+
+        const output = consoleSpy.mock.calls.map((c) => c[0]).join('\n')
+        expect(output).toContain('--- Metadata ---')
+        expect(output).not.toContain('Created:')
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+    })
 })
 
 describe('task view --include-children', () => {
