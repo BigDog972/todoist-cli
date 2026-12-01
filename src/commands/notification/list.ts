@@ -92,8 +92,10 @@ export async function listNotifications(options: ListOptions): Promise<void> {
     }
 
     // A notification from the last week shows as a time ago. An older one shows its day, which
-    // is the account's day, so the zone is looked up only when one is listed.
-    const timezone = notifications.some((n) => isShownAsDay(n.createdAt))
+    // is the account's day, so the zone is looked up only when one is listed. The check and the
+    // formatting read one `now`, so no notification crosses the week between them.
+    const now = new Date()
+    const timezone = notifications.some((n) => isShownAsDay(n.createdAt, now))
         ? await getAccountTimezone()
         : undefined
 
@@ -107,7 +109,7 @@ export async function listNotifications(options: ListOptions): Promise<void> {
         const metaParts = [
             chalk.dim(`id:${n.id}`),
             chalk.cyan(n.type),
-            chalk.dim(formatRelativeTime(n.createdAt, timezone)),
+            chalk.dim(formatRelativeTime(n.createdAt, timezone, now)),
         ]
         const line2 = `  ${metaParts.join('  ')}`
 

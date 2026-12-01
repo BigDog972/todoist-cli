@@ -15,11 +15,11 @@ export function isShownAsDay(date: Date, now = new Date()): boolean {
 }
 
 /**
- * How long ago `date` was, such as `5m ago` or `3d ago`. From a week on it is the day instead,
- * such as `Nov 7`, on the account's `timeZone` (from `getAccountTimezone()`), not the machine's.
+ * How long before `now` `date` was, such as `5m ago` or `3d ago`. From a week on it is the day
+ * instead, such as `Nov 7`, on the account's `timeZone` (from `getAccountTimezone()`), not the
+ * machine's. Give it the `now` that `isShownAsDay` was given, so the two agree.
  */
-export function formatRelativeTime(date: Date, timeZone?: string): string {
-    const now = new Date()
+export function formatRelativeTime(date: Date, timeZone?: string, now = new Date()): string {
     const diffMs = now.getTime() - date.getTime()
     const diffMin = Math.floor(diffMs / 60000)
     const diffHour = Math.floor(diffMs / 3600000)
