@@ -1,7 +1,7 @@
 import { formatJson as formatJsonCore, formatNdjson as formatNdjsonCore } from '@todoist/cli-core'
 import type { HealthStatus, Task } from '@todoist/sdk'
 import chalk from 'chalk'
-import { getAccountTimezone, type Project } from './api/core.js'
+import type { Project } from './api/core.js'
 import type { ChildrenResult, ProjectChild, TaskChild } from './children.js'
 import { dueDateDay, isFixedInstant } from './dates.js'
 import { formatDuration } from './duration.js'
@@ -45,8 +45,10 @@ export function formatPriority(priority: number): string {
  * it falls on in `timeZone`, the account's.
  */
 export function formatDueDate(dateStr: string, timeZone?: string): string {
-    const date = new Date(`${dueDateDay(dateStr, timeZone)}T00:00:00`)
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    // The day is already settled, so it is formatted in UTC: the machine's midnight does not
+    // exist on a day its zone skipped (Pacific/Apia's 2011-12-30).
+    const date = new Date(`${dueDateDay(dateStr, timeZone)}T00:00:00Z`)
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 /**
@@ -68,7 +70,11 @@ export function formatDue(due: Task['due'] | undefined, timeZone?: string): stri
  */
 export async function dueTimezone(dues: (Task['due'] | undefined)[]): Promise<string | undefined> {
     const needsLookup = dues.some((due) => due?.isRecurring && isFixedInstant(due.date))
-    return needsLookup ? getAccountTimezone() : undefined
+    if (!needsLookup) return undefined
+    // Loaded here, not at the top: `src/index.ts` imports this module for error formatting, so a
+    // static import would load the API client on every command, `td --version` included.
+    const { getAccountTimezone } = await import('./api/core.js')
+    return getAccountTimezone()
 }
 
 export interface FormatTaskRowOptions {

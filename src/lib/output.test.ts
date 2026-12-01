@@ -101,6 +101,17 @@ describe('formatDue', () => {
         expect(formatDue(due, 'Asia/Tokyo')).toBe('Dec 1 (every day at 08:00)')
     })
 
+    it("shows the day itself on a machine whose zone skipped that day's midnight", () => {
+        const machineZone = process.env.TZ
+        process.env.TZ = 'Pacific/Apia' // went from Dec 29 2011 straight to Dec 31
+        try {
+            const due = { date: '2011-12-30', string: 'every year', isRecurring: true }
+            expect(formatDue(due)).toBe('Dec 30 (every year)')
+        } finally {
+            process.env.TZ = machineZone
+        }
+    })
+
     it('keeps the date of a floating recurring time', () => {
         const due = { date: '2026-11-30T21:00:00', string: 'every day at 21:00', isRecurring: true }
         expect(formatDue(due, 'Asia/Tokyo')).toBe('Nov 30 (every day at 21:00)')
@@ -115,9 +126,22 @@ describe('formatTaskRow', () => {
         expect(result).toContain('due:Nov 30 (every day at 21:00)')
     })
 
-    it('does not look up the account for a floating due date', async () => {
+    it("uses the account's zone, not the task's, when they fall on different days", async () => {
+        // 03:00Z is noon on Dec 1 in Tokyo, the task's zone, but 9 PM on Nov 30 for the account.
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+        const task = {
+            ...fixtures.tasks.basic,
+            due: { ...fixedEveningDue, timezone: 'Asia/Tokyo' },
+        }
+        const result = await formatTaskRow({ task, accessible: true })
+        expect(result).toContain('due:Nov 30 (every day at 21:00)')
+    })
+
+    it('does not look up the account for a floating recurring time', async () => {
         vi.mocked(getAccountTimezone).mockClear()
-        await formatTaskRow({ task: fixtures.tasks.withDue })
+        const due = { date: '2026-11-30T21:00:00', string: 'every day at 21:00', isRecurring: true }
+        const result = await formatTaskRow({ task: { ...fixtures.tasks.basic, due } })
+        expect(result).toContain('Nov 30 (every day at 21:00)')
         expect(getAccountTimezone).not.toHaveBeenCalled()
     })
 
