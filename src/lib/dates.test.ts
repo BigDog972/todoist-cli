@@ -6,6 +6,7 @@ import {
     formatDateHeader,
     formatDateInTimezone,
     formatDateTime,
+    formatWallClockInTimezone,
     moveInstantToDay,
     parseLocalDate,
     startOfDayInTimezone,
@@ -98,6 +99,20 @@ describe('dueDateWallClock', () => {
     it("reads a fixed time on the machine's clock when no time zone is given", () => {
         // The test run pins the machine's time zone to UTC.
         expect(dueDateWallClock('2026-01-28T23:30:00Z')).toBe('2026-01-28 23:30')
+    })
+})
+
+describe('formatWallClockInTimezone', () => {
+    it('reads an instant on the clock of the time zone given', () => {
+        const instant = new Date('2026-01-29T02:00:00Z')
+        expect(formatWallClockInTimezone(instant, 'America/Chicago')).toBe('2026-01-28 20:00')
+        expect(formatWallClockInTimezone(instant, 'Asia/Tokyo')).toBe('2026-01-29 11:00')
+        expect(formatWallClockInTimezone(instant, 'GMT -6:00')).toBe('2026-01-28 20:00')
+    })
+
+    it("reads an instant on the machine's clock when no time zone is given", () => {
+        // The test run pins the machine's time zone to UTC.
+        expect(formatWallClockInTimezone(new Date('2026-01-28T23:30:00Z'))).toBe('2026-01-28 23:30')
     })
 })
 

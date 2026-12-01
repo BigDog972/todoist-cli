@@ -142,7 +142,16 @@ export function dueDateDay(dueDate: string, timeZone?: string): string {
  */
 export function dueDateWallClock(dueDate: string, timeZone?: string): string {
     if (!FIXED_INSTANT.test(dueDate)) return dueDate.replace('T', ' ').slice(0, 16)
-    const parts = formatterIn(timeZone, 'wallClock').formatToParts(new Date(dueDate))
+    return formatWallClockInTimezone(new Date(dueDate), timeZone)
+}
+
+/**
+ * The date and time an instant shows on the clock of `timeZone` (an IANA name or a Todoist fixed
+ * offset), as `YYYY-MM-DD HH:mm`. Without a time zone, or with one `Intl` does not know, the
+ * machine's is used.
+ */
+export function formatWallClockInTimezone(date: Date, timeZone?: string): string {
+    const parts = formatterIn(timeZone, 'wallClock').formatToParts(date)
     const part = (type: Intl.DateTimeFormatPartTypes) =>
         parts.find((p) => p.type === type)?.value ?? ''
     return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}`

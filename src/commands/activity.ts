@@ -10,7 +10,12 @@ import { Command, Option } from 'commander'
 import { getAccountTimezone, getApi, getCurrentUserId, type Project } from '../lib/api/core.js'
 import { withCaseInsensitiveChoices } from '../lib/completion.js'
 import { CURSOR_DESCRIPTION } from '../lib/constants.js'
-import { addDays, parseDateOption, startOfDayInTimezone } from '../lib/dates.js'
+import {
+    addDays,
+    formatWallClockInTimezone,
+    parseDateOption,
+    startOfDayInTimezone,
+} from '../lib/dates.js'
 import { CliError } from '../lib/errors.js'
 import type { Pagination } from '../lib/options.js'
 import { formatPaginatedJson, formatPaginatedNdjson } from '../lib/output.js'
@@ -67,12 +72,9 @@ function formatObjectType(objectType: string): string {
     return chalk.dim(label.padEnd(8))
 }
 
-function formatEventDate(date: Date): string {
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    const hours = String(date.getHours()).padStart(2, '0')
-    const minutes = String(date.getMinutes()).padStart(2, '0')
-    return chalk.dim(`${month}-${day} ${hours}:${minutes}`)
+/** An event's instant as `MM-DD HH:mm` on the clock of the account's `timezone`. */
+function formatEventDate(date: Date, timezone: string | undefined): string {
+    return chalk.dim(formatWallClockInTimezone(date, timezone).slice(5))
 }
 
 function getEventContent(event: ActivityEvent): string {
@@ -104,11 +106,12 @@ function truncateContent(content: string, maxLength = 100): string {
 
 function formatActivityRow(
     event: ActivityEvent,
+    timezone: string | undefined,
     projectName?: string,
     initiatorName?: string | null,
     showInitiator = false,
 ): string {
-    const date = formatEventDate(event.eventDate)
+    const date = formatEventDate(event.eventDate, timezone)
     const eventType = formatEventType(event.eventType)
     const objectType = formatObjectType(event.objectType)
     const content = getEventContent(event)
@@ -201,8 +204,7 @@ export function registerActivityCommand(program: Command): void {
             checkDateFlags(options.since, options.until)
             // Days are the account's, so look its time zone up alongside the other lookups.
             // It never rejects: a failed lookup falls back to the machine's zone.
-            const timezone =
-                options.since || options.until ? getAccountTimezone() : Promise.resolve(undefined)
+            let timezone = options.since || options.until ? getAccountTimezone() : undefined
 
             const api = await getApi()
 
@@ -272,7 +274,13 @@ export function registerActivityCommand(program: Command): void {
                 return
             }
 
-            const { results: allProjects } = await api.getProjects()
+            // Event times are read on the account's clock too. JSON keeps the instant as it is,
+            // so only the printed list needs the zone.
+            timezone ??= getAccountTimezone()
+            const [{ results: allProjects }, accountTimezone] = await Promise.all([
+                api.getProjects(),
+                timezone,
+            ])
             const projects = new Map<string, Project>(allProjects.map((p) => [p.id, p]))
             // A workspace project the user hasn't joined isn't in their project list.
             if (project) projects.set(project.id, project)
@@ -320,7 +328,13 @@ export function registerActivityCommand(program: Command): void {
                 }
 
                 console.log(
-                    formatActivityRow(event, projectName, initiatorName, userNames.size > 0),
+                    formatActivityRow(
+                        event,
+                        accountTimezone,
+                        projectName,
+                        initiatorName,
+                        userNames.size > 0,
+                    ),
                 )
                 console.log('')
             }

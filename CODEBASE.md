@@ -261,8 +261,9 @@ New subcommand? Copy a sibling in the target group, wire it in that group's
   values. Days are the account's (see AGENTS.md): `formatDateInTimezone(new Date(), timezone)`
   is the account's today, `dueDateDay` the day a `due.date` falls on, `startOfDayInTimezone`
   the instant an account day begins (for `--since`/`--until` style ranges), `addDays` calendar
-  arithmetic, `formatDateHeader` the Overdue/Today/Tomorrow heading and `formatDateTime` a
-  readable date and time, all given the zone from `getAccountTimezone()`
+  arithmetic, `formatDateHeader` the Overdue/Today/Tomorrow heading, `formatDateTime` a
+  readable date and time and `formatWallClockInTimezone` an instant as `YYYY-MM-DD HH:mm` on
+  the account's clock, all given the zone from `getAccountTimezone()`
 - **`permissions.ts`** — collaborator permission parsing
 - **`help-center.ts`** — Help Center article search/fetch
 - **`progress.ts`** — `--progress-jsonl` JSONL event writer
