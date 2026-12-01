@@ -1,3 +1,9 @@
+## [7.7.3](https://github.com/todoist/todoist-cli/compare/v7.7.2...v7.7.3) (2026-12-01)
+
+### Bug Fixes
+
+* **notification:** date notifications by the account's clock ([#721](https://github.com/todoist/todoist-cli/issues/721)) ([3049913](https://github.com/todoist/todoist-cli/commit/3049913c9044ea72e116ce6a8960372a1b471f99))
+
 ## [7.7.2](https://github.com/todoist/todoist-cli/compare/v7.7.1...v7.7.2) (2026-12-01)
 
 ### Bug Fixes
