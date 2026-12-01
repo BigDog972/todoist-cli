@@ -1,10 +1,16 @@
 import { outputIds, resolveOutputMode } from '@todoist/cli-core'
 import chalk from 'chalk'
+import { getAccountTimezone } from '../../lib/api/core.js'
 import { fetchNotifications } from '../../lib/api/notifications.js'
 import { CliError } from '../../lib/errors.js'
 import type { PaginatedViewOptions } from '../../lib/options.js'
 import { formatPaginatedJson, formatPaginatedNdjson } from '../../lib/output.js'
-import { formatNotificationDetails, formatRelativeTime, stripInvitationSecret } from './helpers.js'
+import {
+    formatNotificationDetails,
+    formatRelativeTime,
+    isShownAsDay,
+    stripInvitationSecret,
+} from './helpers.js'
 
 type ListOptions = PaginatedViewOptions & {
     type?: string
@@ -85,6 +91,12 @@ export async function listNotifications(options: ListOptions): Promise<void> {
         return
     }
 
+    // A notification from the last week shows as a time ago. An older one shows its day, which
+    // is the account's day, so the zone is looked up only when one is listed.
+    const timezone = notifications.some((n) => isShownAsDay(n.createdAt))
+        ? await getAccountTimezone()
+        : undefined
+
     const blocks = notifications.map((n) => {
         const unreadMarker = n.isUnread ? chalk.bold('●') : ' '
         const details = formatNotificationDetails(n)
@@ -95,7 +107,7 @@ export async function listNotifications(options: ListOptions): Promise<void> {
         const metaParts = [
             chalk.dim(`id:${n.id}`),
             chalk.cyan(n.type),
-            chalk.dim(formatRelativeTime(n.createdAt)),
+            chalk.dim(formatRelativeTime(n.createdAt, timezone)),
         ]
         const line2 = `  ${metaParts.join('  ')}`
 

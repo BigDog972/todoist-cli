@@ -1,5 +1,9 @@
 import { captureConsole, createTestProgram } from '@todoist/cli-core/testing'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../lib/api/core.js', () => ({
+    getAccountTimezone: vi.fn(async () => 'America/Chicago'),
+}))
 
 vi.mock('../../lib/api/notifications.js', () => ({
     fetchNotifications: vi.fn(),
@@ -10,6 +14,7 @@ vi.mock('../../lib/api/notifications.js', () => ({
     rejectInvitation: vi.fn(),
 }))
 
+import { getAccountTimezone } from '../../lib/api/core.js'
 import {
     acceptInvitation,
     fetchNotifications,
@@ -74,6 +79,63 @@ describe('notification list', () => {
 
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('share_invitation_sent'))
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('item_assigned'))
+    })
+
+    describe('dates', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'] })
+            vi.setSystemTime(new Date('2026-11-30T18:00:00Z'))
+        })
+
+        afterEach(() => {
+            vi.useRealTimers()
+        })
+
+        it("dates a notification older than a week by the account's day", async () => {
+            const program = createProgram()
+            const consoleSpy = captureConsole()
+
+            // 9 PM on Nov 7 in Chicago, already Nov 8 in UTC (the test machine's clock).
+            mockFetchNotifications.mockResolvedValue([
+                createItemAssigned({ createdAt: new Date('2026-11-08T03:00:00Z') }),
+            ])
+
+            await program.parseAsync(['node', 'td', 'notification', 'list'])
+
+            const output = consoleSpy.mock.calls[0][0]
+            expect(output).toContain('Nov 7')
+            expect(output).not.toContain('Nov 8')
+        })
+
+        it('does not look up the time zone when every notification is from the last week', async () => {
+            const program = createProgram()
+            const consoleSpy = captureConsole()
+
+            mockFetchNotifications.mockResolvedValue([
+                createItemAssigned({ createdAt: new Date('2026-11-30T15:00:00Z') }),
+                createShareInvite({ createdAt: new Date('2026-11-24T19:00:00Z') }),
+            ])
+
+            await program.parseAsync(['node', 'td', 'notification', 'list'])
+
+            const output = consoleSpy.mock.calls[0][0]
+            expect(output).toContain('3h ago')
+            expect(output).toContain('5d ago')
+            expect(getAccountTimezone).not.toHaveBeenCalled()
+        })
+
+        it('does not look up the time zone for --json', async () => {
+            const program = createProgram()
+            captureConsole()
+
+            mockFetchNotifications.mockResolvedValue([
+                createItemAssigned({ createdAt: new Date('2026-11-08T03:00:00Z') }),
+            ])
+
+            await program.parseAsync(['node', 'td', 'notification', 'list', '--json'])
+
+            expect(getAccountTimezone).not.toHaveBeenCalled()
+        })
     })
 
     it('shows "No notifications." when empty', async () => {
@@ -325,6 +387,31 @@ describe('notification view', () => {
         const parsed = JSON.parse(output)
         expect(parsed.type).toBe('share_invitation_sent')
         expect(parsed.invitationSecret).toBeUndefined()
+    })
+
+    it("shows the received time on the account's clock", async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole()
+
+        // 9 PM on Nov 7 in Chicago, 3 AM on Nov 8 in UTC (the test machine's clock).
+        mockFetchNotifications.mockResolvedValue([
+            createItemAssigned({ createdAt: new Date('2026-11-08T03:00:00Z') }),
+        ])
+
+        await program.parseAsync(['node', 'td', 'notification', 'view', 'id:notif-2'])
+
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Nov 7, 2026, 9:00 PM'))
+    })
+
+    it('does not look up the time zone for --json', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        mockFetchNotifications.mockResolvedValue([createShareInvite()])
+
+        await program.parseAsync(['node', 'td', 'notification', 'view', 'id:notif-1', '--json'])
+
+        expect(getAccountTimezone).not.toHaveBeenCalled()
     })
 
     it('throws for non-existent notification', async () => {
