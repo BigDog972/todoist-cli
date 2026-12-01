@@ -1,3 +1,9 @@
+## [7.7.2](https://github.com/todoist/todoist-cli/compare/v7.7.1...v7.7.2) (2026-12-01)
+
+### Bug Fixes
+
+* **activity:** show event times on the account's clock ([#720](https://github.com/todoist/todoist-cli/issues/720)) ([b7520ef](https://github.com/todoist/todoist-cli/commit/b7520efe890e9e3f8573f6c385dffd6339d6699b))
+
 ## [7.7.1](https://github.com/todoist/todoist-cli/compare/v7.7.0...v7.7.1) (2026-12-01)
 
 ### Bug Fixes
