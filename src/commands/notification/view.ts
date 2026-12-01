@@ -9,17 +9,17 @@ import {
 } from './helpers.js'
 
 export async function viewNotification(idRef: string, options: ViewOptions): Promise<void> {
-    // The received time is shown on the account's clock, so look the zone up while the
-    // notification loads. `--json` prints the raw timestamp and needs no lookup.
-    const [n, timezone] = await Promise.all([
-        resolveNotification(idRef),
-        options.json ? undefined : getAccountTimezone(),
-    ])
+    const n = await resolveNotification(idRef)
 
     if (options.json) {
         console.log(JSON.stringify(stripInvitationSecret(n), null, 2))
         return
     }
+
+    // The received time is shown on the account's clock. The zone is looked up after the
+    // notification loads, not alongside it: the two requests show different spinner labels,
+    // and parallel fetches for one view must not flash two. `--json` needs no lookup.
+    const timezone = await getAccountTimezone()
 
     console.log(`Type:       ${n.type}`)
     if (n.fromUser?.name || n.fromUser?.email) {

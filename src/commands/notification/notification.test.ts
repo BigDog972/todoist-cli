@@ -21,6 +21,7 @@ import {
     markAllNotificationsRead,
     markNotificationRead,
     markNotificationUnread,
+    type Notification,
     rejectInvitation,
 } from '../../lib/api/notifications.js'
 import { registerNotificationCommand } from './index.js'
@@ -401,6 +402,26 @@ describe('notification view', () => {
         await program.parseAsync(['node', 'td', 'notification', 'view', 'id:notif-2'])
 
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Nov 7, 2026, 9:00 PM'))
+    })
+
+    it('looks the time zone up only after the notification loads', async () => {
+        let deliverNotifications: (notifications: Notification[]) => void = () => {}
+        mockFetchNotifications.mockReturnValue(
+            new Promise<Notification[]>((resolve) => {
+                deliverNotifications = resolve
+            }),
+        )
+        captureConsole()
+
+        const run = createProgram().parseAsync(['node', 'td', 'notification', 'view', 'id:notif-2'])
+        await vi.waitFor(() => expect(mockFetchNotifications).toHaveBeenCalled())
+        // Both requests show a spinner with their own label, so they must not run together.
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(getAccountTimezone).not.toHaveBeenCalled()
+
+        deliverNotifications([createItemAssigned()])
+        await run
+        expect(getAccountTimezone).toHaveBeenCalledOnce()
     })
 
     it('does not look up the time zone for --json', async () => {
