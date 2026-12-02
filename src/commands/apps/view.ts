@@ -1,6 +1,7 @@
 import type { UiExtension } from '@todoist/sdk'
 import chalk from 'chalk'
-import { getApi } from '../../lib/api/core.js'
+import { getAccountTimezone, getApi } from '../../lib/api/core.js'
+import { formatDateInTimezone } from '../../lib/dates.js'
 import { resolveAppRef } from '../../lib/refs.js'
 import { appInstallUrl } from '../../lib/urls.js'
 import { parseOAuthRedirectUris } from './helpers.js'
@@ -80,7 +81,7 @@ export async function viewApp(ref: string, options: ViewAppOptions = {}): Promis
         return
     }
 
-    const created = app.createdAt.toISOString().slice(0, 10)
+    const created = formatDateInTimezone(app.createdAt, await getAccountTimezone())
     const scopes =
         app.appTokenScopes && app.appTokenScopes.length > 0
             ? app.appTokenScopes.join(', ')

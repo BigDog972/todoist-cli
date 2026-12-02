@@ -1,4 +1,4 @@
-import { getApi } from '../../lib/api/core.js'
+import { getAccountTimezone, getApi } from '../../lib/api/core.js'
 import { getTaskChildren, resolveChildren } from '../../lib/children.js'
 import type { ViewOptions } from '../../lib/options.js'
 import {
@@ -37,10 +37,12 @@ export async function viewTask(
         return
     }
 
-    const [{ results: projects }, parentTask, children] = await Promise.all([
+    // Only `--full` shows the created time, on the account's clock.
+    const [{ results: projects }, parentTask, children, timeZone] = await Promise.all([
         api.getProjects(),
         task.parentId ? api.getTask(task.parentId) : undefined,
         childrenRequest,
+        options.full && task.addedAt ? getAccountTimezone() : undefined,
     ])
     const project = projects.find((p) => p.id === task.projectId)
 
@@ -58,6 +60,7 @@ export async function viewTask(
             children,
             full: options.full,
             raw: options.raw,
+            timeZone,
         }),
     )
 }
