@@ -98,6 +98,17 @@ describe('permissions', () => {
         expect(isMutatingApiMethod('getPricing')).toBe(false)
     })
 
+    it('treats every read `td apps view` makes as non-mutating', () => {
+        // A `--read-only --additional-scopes=app-management` login has no write
+        // access, so any of these left off the allowlist makes `td apps view`
+        // fail with the read-only error.
+        expect(isMutatingApiMethod('getApps')).toBe(false)
+        expect(isMutatingApiMethod('getApp')).toBe(false)
+        expect(isMutatingApiMethod('getAppWebhook')).toBe(false)
+        expect(isMutatingApiMethod('getUiExtensionsForApp')).toBe(false)
+        expect(isMutatingApiMethod('getAppDistributionToken')).toBe(false)
+    })
+
     it('defaults to mutating for unknown methods', () => {
         expect(isMutatingApiMethod('brandNewApiMethod')).toBe(true)
     })
