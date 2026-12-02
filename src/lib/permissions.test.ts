@@ -109,6 +109,16 @@ describe('permissions', () => {
         expect(isMutatingApiMethod('getAppDistributionToken')).toBe(false)
     })
 
+    it('treats the reads `td filter view` makes as non-mutating', () => {
+        // getViewOptions reads the filter's saved sort through sync. Left off the
+        // allowlist, a read-only login gets the read-only error, which
+        // `td filter view` swallows and prints the filter unsorted.
+        expect(isMutatingApiMethod('getTasksByFilter')).toBe(false)
+        expect(isMutatingApiMethod('getViewOptions')).toBe(false)
+        expect(isMutatingApiMethod('setViewOptions')).toBe(true)
+        expect(isMutatingApiMethod('deleteViewOptions')).toBe(true)
+    })
+
     it('defaults to mutating for unknown methods', () => {
         expect(isMutatingApiMethod('brandNewApiMethod')).toBe(true)
     })
