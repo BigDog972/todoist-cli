@@ -1,3 +1,9 @@
+## [7.7.4](https://github.com/todoist/todoist-cli/compare/v7.7.3...v7.7.4) (2026-12-02)
+
+### Bug Fixes
+
+* show created and updated times on the account's clock ([#726](https://github.com/todoist/todoist-cli/issues/726)) ([227854d](https://github.com/todoist/todoist-cli/commit/227854dbe2d4e15c79419424e311ed4b8b1ebb1e))
+
 ## [7.7.3](https://github.com/todoist/todoist-cli/compare/v7.7.2...v7.7.3) (2026-12-01)
 
 ### Bug Fixes
