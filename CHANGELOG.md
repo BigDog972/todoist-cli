@@ -1,3 +1,9 @@
+## [7.7.5](https://github.com/todoist/todoist-cli/compare/v7.7.4...v7.7.5) (2026-12-02)
+
+### Bug Fixes
+
+* **apps:** let td apps view run under a read-only login ([#727](https://github.com/todoist/todoist-cli/issues/727)) ([cb8fa00](https://github.com/todoist/todoist-cli/commit/cb8fa003c91d4586c6e3322a036396c16b749711))
+
 ## [7.7.4](https://github.com/todoist/todoist-cli/compare/v7.7.3...v7.7.4) (2026-12-02)
 
 ### Bug Fixes
