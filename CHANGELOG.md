@@ -1,3 +1,9 @@
+## [7.8.1](https://github.com/todoist/todoist-cli/compare/v7.8.0...v7.8.1) (2026-12-02)
+
+### Bug Fixes
+
+* **filter:** keep the saved sort in td filter view under a read-only login ([#730](https://github.com/todoist/todoist-cli/issues/730)) ([c535ee2](https://github.com/todoist/todoist-cli/commit/c535ee2015eb94fae0cc95494abd657243cf815b))
+
 ## [7.8.0](https://github.com/todoist/todoist-cli/compare/v7.7.5...v7.8.0) (2026-12-02)
 
 ### Features
