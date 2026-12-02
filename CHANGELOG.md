@@ -1,3 +1,9 @@
+## [7.8.0](https://github.com/todoist/todoist-cli/compare/v7.7.5...v7.8.0) (2026-12-02)
+
+### Features
+
+* **auth:** request the read-only app console scope for read-only logins ([#728](https://github.com/todoist/todoist-cli/issues/728)) ([08fe3a1](https://github.com/todoist/todoist-cli/commit/08fe3a1c952829cfeb3d1550265d452e7ee02613))
+
 ## [7.7.5](https://github.com/todoist/todoist-cli/compare/v7.7.4...v7.7.5) (2026-12-02)
 
 ### Bug Fixes
