@@ -871,6 +871,24 @@ describe('label view', () => {
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Fix bug'))
     })
 
+    it('escapes filter characters in the label name it lists tasks for', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        mockApi.getLabels.mockResolvedValue({
+            results: [{ id: 'label-1', name: 'R&D (car)', color: 'red', isFavorite: false }],
+            nextCursor: null,
+        })
+        mockApi.getTasksByFilter.mockResolvedValue({ results: [], nextCursor: null })
+        mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
+
+        await program.parseAsync(['node', 'td', 'label', 'view', 'R&D (car)'])
+
+        expect(mockApi.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: '@R\\&D \\(car\\)' }),
+        )
+    })
+
     it('shows "No tasks with this label" when empty', async () => {
         const program = createProgram()
         const consoleSpy = captureConsole()

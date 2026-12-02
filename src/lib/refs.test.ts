@@ -348,6 +348,19 @@ describe('resolveTaskRef', () => {
         )
     })
 
+    it('escapes filter characters in the name it searches for', async () => {
+        const task = { ...tasks[2], content: 'Call R&D (urgent), then mom!' }
+        const api = createMockApi({
+            getTasksByFilter: vi.fn().mockResolvedValue({ results: [task], nextCursor: null }),
+        })
+
+        const result = await resolveTaskRef(api, 'Call R&D (urgent), then mom!')
+        expect(result.id).toBe('task-3')
+        expect(api.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: 'search: Call R\\&D \\(urgent\\)\\, then mom\\!' }),
+        )
+    })
+
     it('throws on ambiguous match', async () => {
         const api = createMockApi({
             getTasksByFilter: vi

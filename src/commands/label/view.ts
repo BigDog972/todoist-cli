@@ -1,4 +1,5 @@
 import { outputIds, resolveOutputMode } from '@todoist/cli-core'
+import { escapeFilterToken } from '@todoist/sdk'
 import chalk from 'chalk'
 import { getApi, type Project } from '../../lib/api/core.js'
 import { CollaboratorCache, formatAssignee } from '../../lib/collaborators.js'
@@ -28,7 +29,7 @@ export async function viewLabel(nameOrId: string, options: PaginatedViewOptions)
     const { results: tasks, nextCursor } = await paginate(
         (cursor, limit) =>
             api.getTasksByFilter({
-                query: `@${resolved.name}`,
+                query: `@${escapeFilterToken(resolved.name)}`,
                 cursor: cursor ?? undefined,
                 limit,
             }),
