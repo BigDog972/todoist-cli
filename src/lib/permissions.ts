@@ -84,6 +84,8 @@ const KNOWN_SAFE_API_METHODS = new Set([
     'getProPlanDetails',
     'getPrices',
     'getPricing',
+    // View options (a sync read; set/delete stay off the list)
+    'getViewOptions',
     // Folders
     'getFolders',
     'getFolder',
