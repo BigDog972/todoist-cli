@@ -149,6 +149,20 @@ function getArticleFallbackUrl(locale: string, articleId: string): string {
     return `https://get.todoist.help/hc/${locale}/articles/${articleId}`
 }
 
+/**
+ * The API's `html_url` when it is an http(s) URL, else undefined. `td hc view --browser` opens it,
+ * so a value in any other scheme (`file:`, `javascript:`) is never handed to the browser.
+ */
+function httpUrlOrUndefined(value: string | undefined): string | undefined {
+    if (!value) return undefined
+    try {
+        const { protocol } = new URL(value)
+        return protocol === 'https:' || protocol === 'http:' ? value : undefined
+    } catch {
+        return undefined
+    }
+}
+
 function normalizeArticleId(value: string): string {
     const trimmed = value.trim()
     if (!/^\d+$/.test(trimmed)) {
@@ -274,7 +288,7 @@ function normalizeSearchResult(
     return {
         id: articleId,
         title: rawResult.title,
-        htmlUrl: rawResult.html_url || getArticleFallbackUrl(locale, articleId),
+        htmlUrl: httpUrlOrUndefined(rawResult.html_url) ?? getArticleFallbackUrl(locale, articleId),
         snippet: sanitizeHelpCenterSnippet(rawResult.snippet ?? ''),
         locale,
     }
@@ -309,7 +323,8 @@ function normalizeArticle(
     return {
         id: articleId,
         title: rawArticle.title || `Article ${articleId}`,
-        htmlUrl: rawArticle.html_url || getArticleFallbackUrl(locale, articleId),
+        htmlUrl:
+            httpUrlOrUndefined(rawArticle.html_url) ?? getArticleFallbackUrl(locale, articleId),
         bodyHtml: rawArticle.body ?? '',
         updatedAt: rawArticle.updated_at,
         labelNames: Array.isArray(rawArticle.label_names)
