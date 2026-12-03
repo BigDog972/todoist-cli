@@ -199,8 +199,10 @@ New subcommand? Copy a sibling in the target group, wire it in that group's
 - **`output.ts`** — `formatTaskRow`, `formatTaskView`, `formatJson`,
   `formatNdjson`, `formatPaginatedJson`, `processJsonItem` (essential-field
   picker used by JSON callers that build composite payloads),
-  `formatChildrenBlock`, `processChildrenJson`, `formatDueDate`,
-  `formatPriority`, `formatError`, `formatErrorJson`, `printDryRun`. List commands
+  `formatChildrenBlock`, `processChildrenJson`, `formatDue` / `formatDueDate`
+  (pass the zone from `dueTimezone(dues)`, which looks up the account's zone only
+  when a recurring due date is fixed in UTC), `formatPriority`, `formatError`,
+  `formatErrorJson`, `printDryRun`. List commands
   import cli-core's `outputIds` and `resolveOutputMode` directly to print IDs and
   validate human, JSON, NDJSON, and IDs-only output.
 - **`children.ts`** — `--include-children` support: `getTaskChildren()`

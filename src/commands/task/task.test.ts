@@ -2779,6 +2779,31 @@ describe('task reschedule', () => {
         expect(consoleSpy).toHaveBeenCalledWith('Due: Mar 20 (every 3 days)')
     })
 
+    it("dates a recurring time fixed in UTC by the account's day", async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole()
+        vi.mocked(getAccountTimezone).mockResolvedValueOnce('America/Chicago')
+
+        // 9 PM in Chicago, a time fixed to the account's zone: the API sends it in UTC.
+        const due = {
+            date: '2026-03-16T02:00:00Z',
+            string: 'every day at 21:00',
+            isRecurring: true,
+            timezone: 'America/Chicago',
+        }
+        mockApi.getTask
+            .mockResolvedValueOnce({ id: 'task-1', content: 'Recurring', due })
+            .mockResolvedValueOnce({
+                id: 'task-1',
+                content: 'Recurring',
+                due: { ...due, date: '2026-03-21T02:00:00Z' },
+            })
+
+        await program.parseAsync(['node', 'td', 'task', 'reschedule', 'id:task-1', '2026-03-20'])
+
+        expect(consoleSpy).toHaveBeenCalledWith('Due: Mar 20 (every day at 21:00)')
+    })
+
     it('reschedules with a datetime', async () => {
         const program = createProgram()
         captureConsole()

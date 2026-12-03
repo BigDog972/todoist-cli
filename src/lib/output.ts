@@ -3,6 +3,7 @@ import type { HealthStatus, Task } from '@todoist/sdk'
 import chalk from 'chalk'
 import type { Project } from './api/core.js'
 import type { ChildrenResult, ProjectChild, TaskChild } from './children.js'
+import { dueDateDay, isFixedInstant } from './dates.js'
 import { formatDuration } from './duration.js'
 import { type BaseCliError, type ErrorType } from './errors.js'
 
@@ -39,19 +40,41 @@ export function formatPriority(priority: number): string {
     return colorFn(label)
 }
 
-export function formatDueDate(dateStr: string): string {
-    // Extract just the date part (YYYY-MM-DD) in case dateStr contains a time
-    const dateOnly = dateStr.split('T')[0]
-    const date = new Date(`${dateOnly}T00:00:00`)
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+/**
+ * A `due.date` as a short day such as `Jan 29`. A time fixed in UTC (`...Z`) is dated by the day
+ * it falls on in `timeZone`, the account's.
+ */
+export function formatDueDate(dateStr: string, timeZone?: string): string {
+    // The day is already settled, so it is formatted in UTC: the machine's midnight does not
+    // exist on a day its zone skipped (Pacific/Apia's 2011-12-30).
+    const date = new Date(`${dueDateDay(dateStr, timeZone)}T00:00:00Z`)
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
-export function formatDue(due: Task['due'] | undefined): string {
+/**
+ * A due date for people to read. A recurring one shows the day of its next occurrence, dated by
+ * `timeZone`, the account's, when the API sends that occurrence as a time fixed in UTC.
+ */
+export function formatDue(due: Task['due'] | undefined, timeZone?: string): string {
     if (!due) return ''
     if (due.isRecurring) {
-        return `${formatDueDate(due.date)} (${due.string})`
+        return `${formatDueDate(due.date, timeZone)} (${due.string})`
     }
     return due.string || due.date
+}
+
+/**
+ * The account's time zone, which a recurring due time fixed in UTC is dated by. Only looked up
+ * when one of the tasks shows such a date, since every other due date is already on the
+ * account's clock.
+ */
+export async function dueTimezone(dues: (Task['due'] | undefined)[]): Promise<string | undefined> {
+    const needsLookup = dues.some((due) => due?.isRecurring && isFixedInstant(due.date))
+    if (!needsLookup) return undefined
+    // Loaded here, not at the top: `src/index.ts` imports this module for error formatting, so a
+    // static import would load the API client on every command, `td --version` included.
+    const { getAccountTimezone } = await import('./api/core.js')
+    return getAccountTimezone()
 }
 
 export interface FormatTaskRowOptions {
@@ -79,7 +102,7 @@ export async function formatTaskRow({
     const extraIndent = '  '.repeat(indent)
     const line1 = baseIndent + extraIndent + content
     const metaParts = [chalk.dim(`id:${task.id}`), formatPriority(task.priority)]
-    const due = formatDue(task.due)
+    const due = formatDue(task.due, await dueTimezone([task.due]))
     if (due) metaParts.push(chalk.green(a11y ? `due:${due}` : due))
     if (task.duration) {
         const dur = formatDuration(task.duration.amount, task.duration.unit)
@@ -116,14 +139,19 @@ const CHILD_KINDS = {
 
 type ChildKind = keyof typeof CHILD_KINDS
 
-function formatChildRow(child: TaskChild | ProjectChild, kind: ChildKind, a11y: boolean): string {
+function formatChildRow(
+    child: TaskChild | ProjectChild,
+    kind: ChildKind,
+    a11y: boolean,
+    timeZone?: string,
+): string {
     const parts: string[] = [chalk.dim(`id:${child.id}`)]
     if (kind === 'task') {
         const task = child as TaskChild
         parts.push(task.content)
         // Labelled unconditionally: a one-line child row has no column header to
         // disambiguate a bare date, unlike formatTaskRow's meta line.
-        if (task.due) parts.push(chalk.green(`due: ${formatDue(task.due)}`))
+        if (task.due) parts.push(chalk.green(`due: ${formatDue(task.due, timeZone)}`))
     } else {
         parts.push((child as ProjectChild).name)
     }
@@ -143,6 +171,7 @@ export function formatChildrenBlock(
     kind: ChildKind,
     parentId: string,
     accessible?: boolean,
+    timeZone?: string,
 ): string[] {
     const a11y = accessible ?? isAccessible()
     const meta = CHILD_KINDS[kind]
@@ -161,7 +190,7 @@ export function formatChildrenBlock(
             : `${meta.label}: ${result.childCount}${meta.unit}${result.hasMoreChildren ? ' (more exist)' : ''}`,
     )
     for (const child of result.children ?? []) {
-        lines.push(formatChildRow(child, kind, a11y))
+        lines.push(formatChildRow(child, kind, a11y, timeZone))
     }
     if (result.hasMoreChildren) {
         lines.push(chalk.dim(`  ... more ${meta.noun} exist — ${meta.more(parentId)}`))
@@ -226,6 +255,11 @@ export async function formatTaskView({
 }: FormatTaskViewOptions): Promise<string> {
     const lines: string[] = []
     const content = raw ? task.content : await renderMarkdown(task.content)
+    // The account's zone dates both the created time and a recurring due time fixed in UTC; look
+    // it up only when the caller hasn't already and a due date needs it.
+    const accountTimeZone =
+        timeZone ??
+        (await dueTimezone([task.due, ...(children?.children ?? []).map((child) => child.due)]))
 
     lines.push(content)
     lines.push('')
@@ -239,13 +273,13 @@ export async function formatTaskView({
         lines.push(`Parent:   ${parentTask.content} (id:${parentTask.id})`)
     }
     if (children) {
-        lines.push(...formatChildrenBlock(children, 'task', task.id, accessible))
+        lines.push(...formatChildrenBlock(children, 'task', task.id, accessible, accountTimeZone))
     } else if (subtaskCount !== undefined && subtaskCount > 0) {
         lines.push(`Subtasks: ${subtaskCount} active`)
     }
 
     if (task.due) {
-        lines.push(`Due:      ${formatDue(task.due)}`)
+        lines.push(`Due:      ${formatDue(task.due, accountTimeZone)}`)
     }
 
     if (task.duration) {
@@ -275,7 +309,7 @@ export async function formatTaskView({
         if (task.addedAt) {
             // Loaded here: this module is on every command's startup path, dates.ts is not.
             const { formatDateTime } = await import('./dates.js')
-            lines.push(`Created:   ${formatDateTime(task.addedAt, timeZone)}`)
+            lines.push(`Created:   ${formatDateTime(task.addedAt, accountTimeZone)}`)
         }
         if (task.addedByUid) lines.push(`Creator:   ${task.addedByUid}`)
         if (task.responsibleUid) lines.push(`Assignee:  ${task.responsibleUid}`)
