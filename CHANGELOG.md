@@ -1,3 +1,10 @@
+## [7.9.2](https://github.com/todoist/todoist-cli/compare/v7.9.1...v7.9.2) (2026-12-03)
+
+### Bug Fixes
+
+* escape names put into Todoist filter queries ([#731](https://github.com/todoist/todoist-cli/issues/731)) ([c3b4cdb](https://github.com/todoist/todoist-cli/commit/c3b4cdb627a4c146f72a09c9d2c8fd8d8f173ed9))
+* **hc:** only open http(s) Help Center URLs in td hc view --browser ([#736](https://github.com/todoist/todoist-cli/issues/736)) ([aa0c5d0](https://github.com/todoist/todoist-cli/commit/aa0c5d06038596568eaac982ad92bd724202f313))
+
 ## [7.9.1](https://github.com/todoist/todoist-cli/compare/v7.9.0...v7.9.1) (2026-12-03)
 
 ### Bug Fixes
