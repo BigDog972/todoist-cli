@@ -1,3 +1,9 @@
+## [7.8.2](https://github.com/todoist/todoist-cli/compare/v7.8.1...v7.8.2) (2026-12-03)
+
+### Bug Fixes
+
+* **task:** date recurring due times fixed in UTC by the account's day ([#715](https://github.com/todoist/todoist-cli/issues/715)) ([b29ee66](https://github.com/todoist/todoist-cli/commit/b29ee66d7979c4d8a78d670ba48e1fe67cf1c5ee)), closes [#705](https://github.com/todoist/todoist-cli/issues/705)
+
 ## [7.8.1](https://github.com/todoist/todoist-cli/compare/v7.8.0...v7.8.1) (2026-12-02)
 
 ### Bug Fixes
