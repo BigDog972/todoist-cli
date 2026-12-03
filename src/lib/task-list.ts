@@ -1,5 +1,5 @@
 import { outputIds, resolveOutputMode } from '@todoist/cli-core'
-import { isWorkspaceProject, type Task, type TodoistApi } from '@todoist/sdk'
+import { escapeFilterToken, isWorkspaceProject, type Task, type TodoistApi } from '@todoist/sdk'
 import chalk from 'chalk'
 import { getApi, type Project, type Section } from './api/core.js'
 import { CollaboratorCache, formatAssignee } from './collaborators.js'
@@ -110,9 +110,9 @@ function buildFilterQuery(options: TaskListOptions): string | null {
     if (options.label) {
         const labels = options.label.split(',').map((l) => l.trim())
         if (labels.length === 1) {
-            parts.push(`@${labels[0]}`)
+            parts.push(`@${escapeFilterToken(labels[0])}`)
         } else {
-            parts.push(`(${labels.map((l) => `@${l}`).join(' | ')})`)
+            parts.push(`(${labels.map((l) => `@${escapeFilterToken(l)}`).join(' | ')})`)
         }
     }
 
@@ -138,7 +138,7 @@ function buildFilterQuery(options: TaskListOptions): string | null {
             // ID-based assignee filters are done client-side, separately
         } else {
             // Email or name provided directly
-            parts.push(`assigned to: ${options.assignee}`)
+            parts.push(`assigned to: ${escapeFilterToken(options.assignee)}`)
         }
     }
 
@@ -147,7 +147,7 @@ function buildFilterQuery(options: TaskListOptions): string | null {
     }
 
     if (options.workspace) {
-        parts.push(`workspace: ${options.workspace}`)
+        parts.push(`workspace: ${escapeFilterToken(options.workspace)}`)
     }
 
     if (options.personal) {

@@ -1,5 +1,6 @@
 import {
     type AppWithUserCount,
+    escapeFilterToken,
     isWorkspaceProject,
     parseTodoistUrl as parseSdkTodoistUrl,
     type Section,
@@ -309,7 +310,7 @@ export async function resolveTaskRef(api: TodoistApi, ref: string): Promise<Task
             paginate(
                 (cursor, limit) =>
                     api.getTasksByFilter({
-                        query: `search: ${ref}`,
+                        query: `search: ${escapeFilterToken(ref)}`,
                         cursor: cursor ?? undefined,
                         limit,
                     }),

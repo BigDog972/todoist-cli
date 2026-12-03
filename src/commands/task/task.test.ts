@@ -1533,6 +1533,61 @@ describe('task list --label', () => {
     })
 })
 
+describe('task list filter flags with special characters', () => {
+    let mockApi: MockApi
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mockApi = setupApiMock()
+        mockApi.getTasksByFilter.mockResolvedValue({ results: [], nextCursor: null })
+        mockApi.getProjects.mockResolvedValue({ results: [], nextCursor: null })
+    })
+
+    it('escapes filter characters in a --label name', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        await program.parseAsync(['node', 'td', 'task', 'list', '--label', 'R&D (car)'])
+
+        expect(mockApi.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: '@R\\&D \\(car\\)' }),
+        )
+    })
+
+    it('escapes each label when --label lists several', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        await program.parseAsync(['node', 'td', 'task', 'list', '--label', 'work|home,urgent!'])
+
+        expect(mockApi.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: '(@work\\|home | @urgent\\!)' }),
+        )
+    })
+
+    it('escapes filter characters in an --assignee name', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        await program.parseAsync(['node', 'td', 'task', 'list', '--assignee', 'Smith, Ann'])
+
+        expect(mockApi.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: 'assigned to: Smith\\, Ann' }),
+        )
+    })
+
+    it('escapes filter characters in a --workspace name', async () => {
+        const program = createProgram()
+        captureConsole()
+
+        await program.parseAsync(['node', 'td', 'task', 'list', '--workspace', 'Acme & Co'])
+
+        expect(mockApi.getTasksByFilter).toHaveBeenCalledWith(
+            expect.objectContaining({ query: 'workspace: Acme \\& Co' }),
+        )
+    })
+})
+
 describe('task list --parent', () => {
     let mockApi: MockApi
 
