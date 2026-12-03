@@ -327,6 +327,59 @@ describe('hc command', () => {
         expect(fetchSpy).not.toHaveBeenCalled()
     })
 
+    it("opens the article's own Help Center URL in --browser mode when the API answers with a URL that is not http(s)", async () => {
+        fetchSpy.mockResolvedValue(
+            createJsonResponse({
+                article: {
+                    id: 360000269065,
+                    title: 'Manage your notifications in Todoist',
+                    html_url: 'file:///System/Applications/Calculator.app',
+                    body: '<p>Turn on notifications.</p>',
+                },
+            }),
+        )
+
+        const program = createProgram()
+        await program.parseAsync(['node', 'td', 'hc', 'view', '360000269065', '--browser'])
+
+        expect(openInBrowser).toHaveBeenCalledTimes(1)
+        expect(openInBrowser).toHaveBeenCalledWith(
+            'https://get.todoist.help/hc/en-us/articles/360000269065',
+        )
+    })
+
+    it('never opens a search result URL that is not http(s) in --browser mode', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            createJsonResponse({
+                count: 1,
+                results: [
+                    {
+                        id: 205248842,
+                        title: 'Introduction to filters',
+                        html_url:
+                            'javascript:alert(1)//articles/205248842-introduction-to-filters-V98wIH',
+                    },
+                ],
+            }),
+        )
+
+        const program = createProgram()
+        await expect(
+            program.parseAsync([
+                'node',
+                'td',
+                'hc',
+                'view',
+                'https://www.todoist.com/help/articles/introduction-to-filters-V98wIH',
+                '--browser',
+                '--locale',
+                'fr',
+            ]),
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+
+        expect(openInBrowser).not.toHaveBeenCalled()
+    })
+
     it('resolves a www.todoist.com marketing URL via search and fetches the article', async () => {
         fetchSpy
             .mockResolvedValueOnce(
