@@ -1,3 +1,9 @@
+## [7.9.0](https://github.com/todoist/todoist-cli/compare/v7.8.2...v7.9.0) (2026-12-03)
+
+### Features
+
+* **apps:** add td apps reset-verification-token ([#732](https://github.com/todoist/todoist-cli/issues/732)) ([44f57bb](https://github.com/todoist/todoist-cli/commit/44f57bbefca4bb4fbe5f7640eadcfcbc65afb0e4))
+
 ## [7.8.2](https://github.com/todoist/todoist-cli/compare/v7.8.1...v7.8.2) (2026-12-03)
 
 ### Bug Fixes
