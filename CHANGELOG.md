@@ -1,3 +1,9 @@
+## [7.9.1](https://github.com/todoist/todoist-cli/compare/v7.9.0...v7.9.1) (2026-12-03)
+
+### Bug Fixes
+
+* **deps:** use cli-core's confirmation helpers and printDryRun ([#734](https://github.com/todoist/todoist-cli/issues/734)) ([9193706](https://github.com/todoist/todoist-cli/commit/9193706ee69afd0a45f23e178c81eb316c0abd1a))
+
 ## [7.9.0](https://github.com/todoist/todoist-cli/compare/v7.8.2...v7.9.0) (2026-12-03)
 
 ### Features
