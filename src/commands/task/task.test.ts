@@ -9,7 +9,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/api/core.js', () => ({
     getApi: vi.fn(),
-    getAccountTimezone: vi.fn(),
     completeTaskForever: vi.fn(),
     rescheduleTask: vi.fn(),
     getAccountTimezone: vi.fn(async () => 'America/Chicago'),

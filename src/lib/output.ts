@@ -255,10 +255,11 @@ export async function formatTaskView({
 }: FormatTaskViewOptions): Promise<string> {
     const lines: string[] = []
     const content = raw ? task.content : await renderMarkdown(task.content)
-    const timeZone = await dueTimezone([
-        task.due,
-        ...(children?.children ?? []).map((child) => child.due),
-    ])
+    // The account's zone dates both the created time and a recurring due time fixed in UTC; look
+    // it up only when the caller hasn't already and a due date needs it.
+    const accountTimeZone =
+        timeZone ??
+        (await dueTimezone([task.due, ...(children?.children ?? []).map((child) => child.due)]))
 
     lines.push(content)
     lines.push('')
@@ -272,13 +273,13 @@ export async function formatTaskView({
         lines.push(`Parent:   ${parentTask.content} (id:${parentTask.id})`)
     }
     if (children) {
-        lines.push(...formatChildrenBlock(children, 'task', task.id, accessible, timeZone))
+        lines.push(...formatChildrenBlock(children, 'task', task.id, accessible, accountTimeZone))
     } else if (subtaskCount !== undefined && subtaskCount > 0) {
         lines.push(`Subtasks: ${subtaskCount} active`)
     }
 
     if (task.due) {
-        lines.push(`Due:      ${formatDue(task.due, timeZone)}`)
+        lines.push(`Due:      ${formatDue(task.due, accountTimeZone)}`)
     }
 
     if (task.duration) {
@@ -308,7 +309,7 @@ export async function formatTaskView({
         if (task.addedAt) {
             // Loaded here: this module is on every command's startup path, dates.ts is not.
             const { formatDateTime } = await import('./dates.js')
-            lines.push(`Created:   ${formatDateTime(task.addedAt, timeZone)}`)
+            lines.push(`Created:   ${formatDateTime(task.addedAt, accountTimeZone)}`)
         }
         if (task.addedByUid) lines.push(`Creator:   ${task.addedByUid}`)
         if (task.responsibleUid) lines.push(`Assignee:  ${task.responsibleUid}`)
