@@ -297,6 +297,22 @@ describe('comment add --notify', () => {
         expect(mockApi.addComment).not.toHaveBeenCalled()
     })
 
+    it('refuses a full name two collaborators share instead of notifying one', async () => {
+        captureConsole()
+        mockApi.getProjectCollaborators.mockResolvedValue({
+            results: [
+                { id: 'user-a', name: 'Ana Lovelace', email: 'ana@example.com' },
+                { id: 'user-b', name: 'Ana Lovelace', email: 'a.lovelace@example.org' },
+            ],
+            nextCursor: null,
+        })
+
+        await expect(addWith('--notify', 'Ana Lovelace')).rejects.toMatchObject({
+            code: 'AMBIGUOUS_ASSIGNEE',
+        })
+        expect(mockApi.addComment).not.toHaveBeenCalled()
+    })
+
     it('reports an ambiguous name rather than guessing', async () => {
         captureConsole()
         mockApi.getProjectCollaborators.mockResolvedValue({
