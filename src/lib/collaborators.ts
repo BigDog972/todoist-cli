@@ -239,11 +239,12 @@ function matchCollaboratorRef(
 function onlyCollaboratorMatch(ref: string, matches: CollaboratorInfo[]): CollaboratorInfo {
     const [match] = matches
     if (matches.length > 1 || !match) {
-        throw new CliError(
-            'AMBIGUOUS_ASSIGNEE',
-            `Multiple users match "${ref}":`,
-            matches.slice(0, 5).map((c) => `"${c.name}" (id:${c.id})`),
-        )
+        // The email tells apart two people who share a full name, where the
+        // names alone would print the same line twice.
+        throw new CliError('AMBIGUOUS_ASSIGNEE', `Multiple users match "${ref}":`, [
+            ...matches.slice(0, 5).map((c) => `"${c.name}" <${c.email}> (id:${c.id})`),
+            'Use an email address or id:xxx to disambiguate.',
+        ])
     }
     return match
 }

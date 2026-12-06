@@ -72,7 +72,11 @@ describe('resolveAssigneeIds', () => {
         await expect(resolveAssigneeIds(api, ['alex kim'], sharedProject)).rejects.toMatchObject({
             code: 'AMBIGUOUS_ASSIGNEE',
             message: 'Multiple users match "alex kim":',
-            hints: ['"Alex Kim" (id:user-2)', '"Alex Kim" (id:user-3)'],
+            hints: [
+                '"Alex Kim" <alex.kim@example.com> (id:user-2)',
+                '"Alex Kim" <akim@example.org> (id:user-3)',
+                'Use an email address or id:xxx to disambiguate.',
+            ],
         })
     })
 
