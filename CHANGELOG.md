@@ -1,3 +1,9 @@
+## [7.9.4](https://github.com/todoist/todoist-cli/compare/v7.9.3...v7.9.4) (2026-12-06)
+
+### Bug Fixes
+
+* don't guess between two people with the same full name ([#741](https://github.com/todoist/todoist-cli/issues/741)) ([219c587](https://github.com/todoist/todoist-cli/commit/219c5873f9a89618dca3bcbdace6a430705e5b90))
+
 ## [7.9.3](https://github.com/todoist/todoist-cli/compare/v7.9.2...v7.9.3) (2026-12-05)
 
 ### Bug Fixes
