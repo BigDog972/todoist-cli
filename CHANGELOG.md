@@ -1,3 +1,9 @@
+## [7.9.5](https://github.com/todoist/todoist-cli/compare/v7.9.4...v7.9.5) (2026-12-06)
+
+### Bug Fixes
+
+* match a person's name whatever its accents ([#743](https://github.com/todoist/todoist-cli/issues/743)) ([141bb4f](https://github.com/todoist/todoist-cli/commit/141bb4ff93ee6dfda26b8e22a076bc262e7d6cbe))
+
 ## [7.9.4](https://github.com/todoist/todoist-cli/compare/v7.9.3...v7.9.4) (2026-12-06)
 
 ### Bug Fixes
