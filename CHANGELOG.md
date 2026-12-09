@@ -1,3 +1,19 @@
+## [7.10.0](https://github.com/todoist/todoist-cli/compare/v7.9.7...v7.10.0) (2026-12-09)
+
+### Features
+
+* **project:** add td project create --from-csv and --from-template ([#696](https://github.com/todoist/todoist-cli/issues/696)) ([78e6db4](https://github.com/todoist/todoist-cli/commit/78e6db483026414f59711ceea0b26c1d3eadb85e)), closes [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+* **project:** add td project export ([#694](https://github.com/todoist/todoist-cli/issues/694)) ([af423d6](https://github.com/todoist/todoist-cli/commit/af423d69a1d245d35e1d4f98b8875b9aa31fe984)), closes [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+* **project:** add td project import --from-csv and --from-template ([#695](https://github.com/todoist/todoist-cli/issues/695)) ([880de21](https://github.com/todoist/todoist-cli/commit/880de21ee35b16a873afcd5d0e7f64a96119dd1e)), closes [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+* **project:** add td project save-as-template ([#697](https://github.com/todoist/todoist-cli/issues/697)) ([8f7ca02](https://github.com/todoist/todoist-cli/commit/8f7ca023c9107ceaee5ed95c1d41ad8c90856980)), closes [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+* **template:** add td template create --from-csv ([#698](https://github.com/todoist/todoist-cli/issues/698)) ([c296f8d](https://github.com/todoist/todoist-cli/commit/c296f8daf356ef687bb557d3b596c0b781a0c1af)), closes [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+* **template:** add td template delete ([#747](https://github.com/todoist/todoist-cli/issues/747)) ([cfec0e1](https://github.com/todoist/todoist-cli/commit/cfec0e173c8c189f907b86daf35e99c8bfd7fe08)), closes [#729](https://github.com/todoist/todoist-cli/issues/729) [#717](https://github.com/todoist/todoist-cli/issues/717) [todoist/todoist-sdk-typescript#774](https://github.com/todoist/todoist-sdk-typescript/issues/774) [Doist/Todoist#31805](https://github.com/Doist/Todoist/issues/31805) [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368) [todoist/todoist-sdk-typescript#774](https://github.com/todoist/todoist-sdk-typescript/issues/774) [Doist/Todoist#31805](https://github.com/Doist/Todoist/issues/31805)
+* **template:** add td template list, view and update ([#699](https://github.com/todoist/todoist-cli/issues/699)) ([e5cea03](https://github.com/todoist/todoist-cli/commit/e5cea03601e6ccbe952f9b036344c04cd7fb2908)), closes [#697](https://github.com/todoist/todoist-cli/issues/697) [#698](https://github.com/todoist/todoist-cli/issues/698) [#654](https://github.com/todoist/todoist-cli/issues/654) [todoist/specs#368](https://github.com/todoist/specs/issues/368)
+
+### Bug Fixes
+
+* **template:** give td template delete --json, and reject an empty --from-csv ([#750](https://github.com/todoist/todoist-cli/issues/750)) ([6619008](https://github.com/todoist/todoist-cli/commit/661900839bbd589a6bad624d35844290f01c78ba)), closes [#749](https://github.com/todoist/todoist-cli/issues/749) [#729](https://github.com/todoist/todoist-cli/issues/729) [#654](https://github.com/todoist/todoist-cli/issues/654) [#749](https://github.com/todoist/todoist-cli/issues/749)
+
 ## [7.9.7](https://github.com/todoist/todoist-cli/compare/v7.9.6...v7.9.7) (2026-12-09)
 
 ### Bug Fixes
