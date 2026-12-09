@@ -1,5 +1,5 @@
 import { formatJson as formatJsonCore, formatNdjson as formatNdjsonCore } from '@todoist/cli-core'
-import type { HealthStatus, Task } from '@todoist/sdk'
+import type { HealthStatus, ImportTemplateResponse, Task } from '@todoist/sdk'
 import chalk from 'chalk'
 import type { Project } from './api/core.js'
 import type { ChildrenResult, ProjectChild, TaskChild } from './children.js'
@@ -396,6 +396,17 @@ const FILTER_ESSENTIAL_FIELDS = [
     'isFavorite',
 ] as const
 const FOLDER_ESSENTIAL_FIELDS = ['id', 'name', 'workspaceId', 'defaultOrder', 'childOrder'] as const
+const TEMPLATE_ESSENTIAL_FIELDS = [
+    'id',
+    'name',
+    'templateType',
+    'templateSource',
+    'shortDescription',
+    'workspaceId',
+    'sharedWithWorkspaceMembers',
+    'canEdit',
+] as const
+
 const APP_ESSENTIAL_FIELDS = [
     'id',
     'clientId',
@@ -473,6 +484,9 @@ function addWebUrl<T extends { id: string }>(item: T, type: EntityType): T & { w
         case 'app':
             url = ''
             break
+        case 'template':
+            url = ''
+            break
     }
     return { ...item, webUrl: url }
 }
@@ -489,6 +503,7 @@ export type EntityType =
     | 'folder'
     | 'notification'
     | 'app'
+    | 'template'
 
 function getEssentialFields(type: EntityType): readonly string[] {
     switch (type) {
@@ -514,6 +529,8 @@ function getEssentialFields(type: EntityType): readonly string[] {
             return NOTIFICATION_ESSENTIAL_FIELDS
         case 'app':
             return APP_ESSENTIAL_FIELDS
+        case 'template':
+            return TEMPLATE_ESSENTIAL_FIELDS
     }
 }
 
@@ -700,4 +717,20 @@ export function formatFileSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * Prints what an import created: the counts per entity type, or `emptyMessage`
+ * when it created nothing, then the template type.
+ */
+export function formatImportResult(result: ImportTemplateResponse, emptyMessage: string): void {
+    const counts = [
+        result.tasks.length > 0 ? `${result.tasks.length} tasks` : null,
+        result.sections.length > 0 ? `${result.sections.length} sections` : null,
+        result.projects.length > 0 ? `${result.projects.length} projects` : null,
+        result.comments.length > 0 ? `${result.comments.length} comments` : null,
+    ].filter(Boolean)
+
+    console.log(counts.length > 0 ? `Imported: ${counts.join(', ')}` : emptyMessage)
+    console.log(chalk.dim(`Type: ${result.templateType}`))
 }

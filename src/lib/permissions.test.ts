@@ -71,6 +71,10 @@ describe('permissions', () => {
         expect(isMutatingApiMethod('archiveProject')).toBe(true)
     })
 
+    it('blocks deleteTemplate for read-only logins', () => {
+        expect(isMutatingApiMethod('deleteTemplate')).toBe(true)
+    })
+
     it('identifies read-only API methods', () => {
         expect(isMutatingApiMethod('getTasks')).toBe(false)
         expect(isMutatingApiMethod('getTask')).toBe(false)
@@ -86,6 +90,13 @@ describe('permissions', () => {
         expect(isMutatingApiMethod('getBackups')).toBe(false)
         expect(isMutatingApiMethod('downloadBackup')).toBe(false)
         expect(isMutatingApiMethod('sync')).toBe(false)
+    })
+
+    it('lets a read-only login list and view templates, but not update them', () => {
+        expect(isMutatingApiMethod('getTemplates')).toBe(false)
+        expect(isMutatingApiMethod('getTemplate')).toBe(false)
+        expect(isMutatingApiMethod('getTemplateContent')).toBe(false)
+        expect(isMutatingApiMethod('updateTemplate')).toBe(true)
     })
 
     it('treats billing read methods as non-mutating', () => {

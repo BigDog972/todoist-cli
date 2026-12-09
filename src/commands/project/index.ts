@@ -11,16 +11,24 @@ import { archivedCount } from './archived-count.js'
 import { listArchivedProjects } from './archived.js'
 import { browseProject } from './browse.js'
 import { listCollaborators } from './collaborators.js'
+import { createProjectFrom, hasCreateSource, validateCreateFrom } from './create-from.js'
 import { createProject } from './create.js'
 import { deleteProject } from './delete.js'
+import { exportProject, type ExportOptions } from './export.js'
 import { showProjectHealth } from './health.js'
 import { ICON_CHOICES, VIEW_STYLE_CHOICES } from './helpers.js'
+import { importIntoProject, type ImportOptions } from './import.js'
 import { joinProjectCmd } from './join.js'
 import { listProjects } from './list.js'
 import { moveProject } from './move.js'
 import { showPermissions } from './permissions.js'
 import { showProjectProgress } from './progress.js'
 import { reorderProject } from './reorder.js'
+import {
+    saveProjectAsTemplate,
+    TEMPLATE_COLOR_KEYS,
+    type SaveAsTemplateOptions,
+} from './save-as-template.js'
 import { shareProject } from './share.js'
 import { unarchiveProject } from './unarchive.js'
 import { updateProject } from './update.js'
@@ -107,8 +115,8 @@ Examples:
 
     const createCmd = project
         .command('create')
-        .description('Create a project')
-        .option('--name <name>', 'Project name (required)')
+        .description('Create a project, empty or from a CSV file or a template')
+        .option('--name <name>', 'Project name (required, except with --from-template)')
         .option('--color <color>', 'Project color')
         .addOption(
             withCaseInsensitiveChoices(new Option('--icon <icon>', 'Project icon'), ICON_CHOICES),
@@ -123,9 +131,33 @@ Examples:
         )
         .option('--description <text>', 'Project description (markdown)')
         .option('--stdin', 'Read project description from stdin')
+        .option('--from-csv <path>', 'Create the project from a CSV file')
+        .option(
+            '--from-template <id>',
+            'Create the project from a template: a gallery slug or a UT_ template ID. Named after the template unless --name is given',
+        )
+        .option('--file-name <name>', 'Override the file name sent to the API (--from-csv only)')
+        .option('--locale <locale>', 'Language of the template content (--from-template only)')
+        .option(
+            '--workspace <ref>',
+            'Workspace to create the project in (--from-csv or --from-template only)',
+        )
+        .option('--folder <ref>', 'Workspace folder (--from-template with --workspace only)')
         .option('--json', 'Output the created project as JSON')
         .option('--dry-run', 'Preview what would happen without executing')
+        .addHelpText(
+            'after',
+            `
+Examples:
+  td project create --name "New Project" --color blue
+  td project create --name "Q2 plan" --from-csv plan.csv
+  td project create --from-template product-launch --workspace "Acme" --folder "Marketing"`,
+        )
         .action((options) => {
+            if (hasCreateSource(options)) {
+                return createProjectFrom(options)
+            }
+            validateCreateFrom(options)
             if (!options.name) {
                 failWithUsage(createCmd)
                 return
@@ -167,6 +199,109 @@ Examples:
                 return
             }
             return updateProject(ref, options)
+        })
+
+    const exportCmd = project
+        .command('export [ref]')
+        .description('Export a project as a CSV file, like the app\'s "Export as CSV"')
+        .option('--project <ref>', 'Project reference (name or id:xxx)')
+        .option('--relative-dates', 'Use relative dates in the export')
+        .option('--output <path>', 'Write to file instead of stdout')
+        .option('--json', 'Output as JSON')
+        .addHelpText(
+            'after',
+            `
+Examples:
+  td project export "Roadmap" --output roadmap.csv
+  td project export "Roadmap" --relative-dates > roadmap.csv`,
+        )
+        .action((ref: string | undefined, options: ExportOptions) => {
+            if (ref && options.project) {
+                throw new CliError(
+                    'CONFLICTING_OPTIONS',
+                    'Cannot specify project both as argument and --project flag',
+                )
+            }
+            const projectRef = ref || options.project
+            if (!projectRef) {
+                failWithUsage(exportCmd)
+                return
+            }
+            return exportProject(projectRef, options)
+        })
+
+    const importCmd = project
+        .command('import [ref]')
+        .description('Import a CSV file or a template into an existing project')
+        .option('--project <ref>', 'Project reference (name or id:xxx)')
+        .option('--from-csv <path>', 'CSV file to import, like the app\'s "Import from CSV"')
+        .option('--from-template <id>', 'Template to import: a gallery slug or a UT_ template ID')
+        .option('--file-name <name>', 'Override the file name sent to the API (--from-csv only)')
+        .option('--locale <locale>', 'Language of the template content (--from-template only)')
+        .option('--json', 'Output as JSON')
+        .option('--dry-run', 'Preview what would happen without executing')
+        .addHelpText(
+            'after',
+            `
+Examples:
+  td project import "Roadmap" --from-csv roadmap.csv
+  td project import "Roadmap" --from-template product-launch --locale fr`,
+        )
+        .action((ref: string | undefined, options: ImportOptions) => {
+            if (ref && options.project) {
+                throw new CliError(
+                    'CONFLICTING_OPTIONS',
+                    'Cannot specify project both as argument and --project flag',
+                )
+            }
+            const projectRef = ref || options.project
+            if (!projectRef) {
+                failWithUsage(importCmd)
+                return
+            }
+            return importIntoProject(projectRef, options)
+        })
+
+    const saveAsTemplateCmd = project
+        .command('save-as-template [ref]')
+        .description('Save a project as a template, like the app\'s "Save as template"')
+        .option('--project <ref>', 'Project reference (name or id:xxx)')
+        .option('--name <name>', "Template name (default: the project's name)")
+        .requiredOption('--description <text>', 'Description shown with the template')
+        .addOption(
+            withCaseInsensitiveChoices(
+                new Option('--color <color>', "Template color (default: the project's color)"),
+                [...TEMPLATE_COLOR_KEYS],
+            ),
+        )
+        .option(
+            '--for-workspace',
+            "Save to the project's workspace instead of your personal templates; keeps assignees",
+        )
+        .option('--json', 'Output the saved template as JSON')
+        .option('--dry-run', 'Preview what would happen without executing')
+        .addHelpText(
+            'after',
+            `
+Each run saves a new template. Delete one with td template delete <id>.
+
+Examples:
+  td project save-as-template "Onboarding" --description "Steps for a new hire"
+  td project save-as-template "Launch plan" --name "Launch" --description "Our launch steps" --for-workspace`,
+        )
+        .action((ref: string | undefined, options: SaveAsTemplateOptions) => {
+            if (ref && options.project) {
+                throw new CliError(
+                    'CONFLICTING_OPTIONS',
+                    'Cannot specify project both as argument and --project flag',
+                )
+            }
+            const projectRef = ref || options.project
+            if (!projectRef) {
+                failWithUsage(saveAsTemplateCmd)
+                return
+            }
+            return saveProjectAsTemplate(projectRef, options)
         })
 
     const archiveCmd = project

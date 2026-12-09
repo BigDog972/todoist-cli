@@ -93,7 +93,7 @@ Resolution order: \`--user <ref>\` > \`TD_USER\` > \`user.defaultUser\` from con
 
 - Daily views: \`td today\`, \`td inbox\`, \`td upcoming\`, \`td completed\`, \`td activity\`
 - Task lifecycle: \`td task list/view/add/add-many/quickadd/update/reschedule/move/complete/uncomplete/delete/browse\` (alias: \`td task qa\` for \`quickadd\`)
-- Projects: \`td project list/view/create/update/archive/unarchive/archived/delete/move/reorder/join/share/browse/collaborators/permissions\`
+- Projects: \`td project list/view/create/update/archive/unarchive/archived/delete/move/reorder/join/share/browse/collaborators/permissions/export/import/save-as-template\`
 - Project analytics: \`td project progress/health/activity-stats/analyze-health\`
 - Organization: \`td label ...\`, \`td filter ...\`, \`td section ...\`, \`td folder ...\`, \`td workspace ...\`
 - Collaboration: \`td comment ...\`, \`td notification ...\`, \`td reminder ...\`
@@ -195,6 +195,9 @@ td project create --name "New Project" --color blue
 td project create --name "Trips" --icon airplane          # icon names are listed in --help
 td project create --name "New Project" --description "Quarterly OKRs"
 td project create --name "Imported" --stdin              # read the description from stdin
+td project create --name "Q2 plan" --from-csv plan.csv --workspace "Acme"
+td project create --from-template product-launch        # named after the template unless --name is given
+td project create --from-template product-launch --workspace "Acme" --folder "Marketing" --locale fr
 td project update "Roadmap" --description "Updated scope"
 td project update "Roadmap" --favorite
 td project update "Roadmap" --view-style table          # list, board, calendar, or table
@@ -228,6 +231,13 @@ td project activity-stats "Roadmap" --weeks 4 --include-weekly
 td project analyze-health "Roadmap"
 td project archived-count --workspace "Acme"
 td project permissions
+td project export "Roadmap" --output roadmap.csv       # like the app's "Export as CSV"; stdout without --output
+td project export "Roadmap" --relative-dates --json
+td project import "Roadmap" --from-csv roadmap.csv     # like the app's "Import from CSV"
+td project import "Roadmap" --from-csv roadmap.csv --file-name "Q2 plan.csv"
+td project import "Roadmap" --from-template product-launch --locale fr   # a gallery slug or a UT_ template ID
+td project save-as-template "Onboarding" --description "Steps for a new hire"   # name and color default to the project's
+td project save-as-template "Team plan" --name "Sprint" --description "Two-week sprint" --color lime_green --for-workspace
 td workspace list
 td workspace view "Acme"
 td workspace projects "Acme"
@@ -360,14 +370,21 @@ td hc view https://www.todoist.com/help/articles/introduction-to-filters-V98wIH
 
 ### Templates
 \`\`\`bash
-td template export-file "Roadmap" --output template.csv
+td template list                                   # yours, your workspaces' and the gallery's
+td template list --source personal --search "onboarding"   # --source all|personal|workspace|gallery
+td template view UT_abc123
+td template view product-launch --content          # sections and tasks; --json for the raw content
+td template update UT_abc123 --name "Onboarding v2" --color lime_green
+td template update UT_abc123 --workspace "Acme" --share   # move a personal template, share with members
+td template update UT_abc123 --from-project "Onboarding"  # replace its content with the project's
+td template view UT_abc123 --content --json > t.json && td template update UT_abc123 --content-file t.json
+td template delete UT_abc123 --yes                 # saved templates only; without --yes it previews
+td template create --name "Onboarding" --from-csv onboarding.csv --description "Steps for a new hire"
+td template create --name "Onboarding" --from-csv onboarding.csv --description "Steps for a new hire" --color lime_green
 td template export-url "Roadmap"
-td template create --name "New Project" --file template.csv --workspace "Acme"
-td template create --name "New Project" --file template.csv --file-name "Q2 plan.csv"
-td template import-file "Roadmap" --file template.csv
-td template import-file "Roadmap" --file template.csv --file-name "Q2 plan.csv"
-td template import-id "Roadmap" --template-id product-launch --locale fr
 \`\`\`
+
+Commands that read or change a project live under \`td project\`: \`export\` (CSV), \`import --from-csv\`/\`--from-template\` into an existing project, and \`create --from-csv\`/\`--from-template\` for a new one. Templates are gallery slugs (\`product-launch\`) or saved \`UT_\` IDs. With a \`--from-…\` option, \`td project create\` only takes \`--name\` (required with \`--from-csv\`), \`--workspace\`, \`--file-name\` (CSV only), and \`--locale\` and \`--folder\` (template only; \`--folder\` needs \`--workspace\`), plus the usual \`--json\` and \`--dry-run\`; set the color, parent and the rest afterwards with \`td project update\`. \`td template create --from-csv\` saves a personal template from a CSV (\`--name\` and \`--description\` required, \`--color\` defaults to charcoal). \`td project save-as-template\` and \`td template create\` save a new template on every run, so confirm the name and description with the user before running them. \`td template delete <id> --yes\` deletes a saved template (gallery templates can't be deleted); it can't be undone, so confirm with the user first. \`--for-workspace\` saves a workspace project's template to that workspace, keeping assignees; otherwise it goes to the user's personal templates. To edit what a saved template contains, read it with \`td template view <id> --content --json\`, edit the \`content\`, and pass the file to \`td template update <id> --content-file\`: the content is replaced as a whole, so anything left out is removed. A workspace template can't move to another workspace, and only its author can share or unshare it. For one release, the old \`td template export-file\`, \`import-file\` and \`import-id\` still work, and \`td template create --file\` still creates a project (not a template); all of them print a deprecation warning on stderr.
 
 ### Backups
 \`\`\`bash

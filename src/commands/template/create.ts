@@ -3,8 +3,8 @@ import chalk from 'chalk'
 import { getApi } from '../../lib/api/core.js'
 import { CliError } from '../../lib/errors.js'
 import { openLocalFileAsBlob } from '../../lib/local-file.js'
+import { formatImportResult } from '../../lib/output.js'
 import { resolveWorkspaceRef } from '../../lib/refs.js'
-import { formatImportResult } from './helpers.js'
 
 export interface CreateFromTemplateOptions {
     name: string
@@ -20,7 +20,7 @@ export async function createFromTemplate(options: CreateFromTemplateOptions): Pr
         throw new CliError('MISSING_NAME', 'Project name is required (--name)')
     }
     if (!options.file) {
-        throw new CliError('MISSING_FILE', 'Template file path is required (--file)')
+        throw new CliError('MISSING_FILE', 'CSV file path is required (--file)')
     }
 
     const {
@@ -30,7 +30,7 @@ export async function createFromTemplate(options: CreateFromTemplateOptions): Pr
     } = await openLocalFileAsBlob({ file: options.file, fileName: options.fileName })
 
     if (options.dryRun) {
-        printDryRun('create project from template', {
+        printDryRun('create project from CSV', {
             Name: options.name,
             File: filePath,
             'File name': options.fileName,
@@ -61,5 +61,5 @@ export async function createFromTemplate(options: CreateFromTemplateOptions): Pr
 
     console.log(`Created project: ${options.name}`)
     console.log(chalk.dim(`ID: ${result.projectId}`))
-    formatImportResult(result)
+    formatImportResult(result, 'Template imported (no entities created)')
 }
