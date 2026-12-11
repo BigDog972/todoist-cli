@@ -3,7 +3,7 @@ import chalk from 'chalk'
 import { getApi } from '../../lib/api/core.js'
 import type { PaginatedViewOptions } from '../../lib/options.js'
 import { formatNextCursorFooter, formatNextCursorNotice } from '../../lib/output.js'
-import { paginate, parseLimit } from '../../lib/pagination.js'
+import { paginate } from '../../lib/pagination.js'
 import { resolveWorkspaceRef } from '../../lib/refs.js'
 
 export async function listFolders(
@@ -14,11 +14,7 @@ export async function listFolders(
     const workspace = await resolveWorkspaceRef(ref)
     const api = await getApi()
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : 300
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? 300)
 
     const { results: folders, nextCursor } = await paginate(
         (cursor, limit) =>

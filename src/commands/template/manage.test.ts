@@ -170,7 +170,7 @@ describe('template list, view, update and delete', () => {
             expect(mockApi.getTemplates).toHaveBeenCalledWith(expect.objectContaining({ limit: 2 }))
         })
 
-        it.each(['abc', '0', '-5', '1.5', '10abc'])(
+        it.each(['abc', '0', '-5', '1.5', '10abc', ''])(
             'rejects --limit %j before calling the API',
             async (limit) => {
                 await expect(run('list', '--limit', limit, '--json')).rejects.toMatchObject({

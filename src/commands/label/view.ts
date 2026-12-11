@@ -11,7 +11,7 @@ import {
     formatPaginatedNdjson,
     formatTaskRow,
 } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { labelUrl } from '../../lib/urls.js'
 import { resolveLabelNameForView } from './helpers.js'
 
@@ -20,11 +20,7 @@ export async function viewLabel(nameOrId: string, options: PaginatedViewOptions)
     const resolved = await resolveLabelNameForView(nameOrId)
     const api = await getApi()
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.tasks
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.tasks)
 
     const { results: tasks, nextCursor } = await paginate(
         (cursor, limit) =>

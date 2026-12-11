@@ -8,7 +8,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { resolveProjectId } from '../../lib/refs.js'
 import { sectionUrl } from '../../lib/urls.js'
 
@@ -26,11 +26,7 @@ export async function listSections(
         projectId = await resolveProjectId(api, projectRef, { includeUnjoined: true })
     }
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.sections
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.sections)
 
     const { results: sections, nextCursor } = await paginate(
         (cursor, limit) =>

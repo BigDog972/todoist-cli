@@ -193,7 +193,7 @@ export function registerActivityCommand(program: Command): void {
         )
         .option('--project <name>', 'Filter by project')
         .option('--by <user>', 'Filter by initiator (use "me" for yourself)')
-        .option('--limit <n>', `Limit results (default: ${ACTIVITY_LIMIT})`)
+        .option('--limit <n>', `Limit results (default: ${ACTIVITY_LIMIT})`, parseLimit)
         .option('--cursor <cursor>', CURSOR_DESCRIPTION)
         .option('--json', 'Output as JSON')
         .option('--ndjson', 'Output as newline-delimited JSON')
@@ -226,7 +226,7 @@ export function registerActivityCommand(program: Command): void {
 
             const { dateFrom, dateTo } = dateRangeIn(options.since, options.until, await timezone)
 
-            const targetLimit = options.limit ? parseLimit(options.limit) : ACTIVITY_LIMIT
+            const targetLimit = options.limit ?? ACTIVITY_LIMIT
 
             const { results: events, nextCursor } = await paginate(
                 async (cursor, limit) => {

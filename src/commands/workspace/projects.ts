@@ -5,7 +5,7 @@ import { getApi } from '../../lib/api/core.js'
 import { fetchWorkspaceFolders } from '../../lib/api/workspaces.js'
 import type { PaginatedViewOptions } from '../../lib/options.js'
 import { formatNextCursorNotice } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { resolveWorkspaceRef } from '../../lib/refs.js'
 
 export async function listWorkspaceProjects(
@@ -16,11 +16,7 @@ export async function listWorkspaceProjects(
     const workspace = await resolveWorkspaceRef(ref)
     const api = await getApi()
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.projects
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.projects)
 
     const { results: allProjectsRaw } = await paginate(
         (cursor, limit) => api.getProjects({ cursor: cursor ?? undefined, limit }),

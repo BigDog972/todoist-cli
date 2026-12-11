@@ -239,7 +239,8 @@ New subcommand? Copy a sibling in the target group, wire it in that group's
   apps; `parseViewOptionFlags()` turns them into `view_options_set` arguments
   in the same vocabulary as `filter view --sort`.
 - **`pagination.ts`** — `paginate()`, `LIMITS` (tasks: 300, projects: 50, …),
-  `parseLimit()` for every `--limit` value (positive whole number, else `INVALID_LIMIT`)
+  `parseLimit()`, the Commander parser every `--limit` option uses (positive whole
+  number, else `INVALID_LIMIT`). `hc search` keeps its own, capped at 25.
 - **`completion.ts`** — `parseCompLine`, `getCompletions`,
   `withCaseInsensitiveChoices`, `withUnvalidatedChoices` (Commander tree-walker)
 - **`command-schema.ts` / `mutation-json.ts`** — machine-readable help tree and

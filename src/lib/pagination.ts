@@ -50,9 +50,11 @@ export const LIMITS = {
 } as const
 
 /**
- * Reads a `--limit` value. Throws `INVALID_LIMIT` unless it is a positive whole
- * number: a limit of zero, a negative one or one that is not a number would
- * otherwise fetch nothing and report an empty list.
+ * Commander parser for `--limit`: pass it as the option's third argument so a
+ * bad value fails while the arguments are parsed, before any request. Throws
+ * `INVALID_LIMIT` unless the value is a positive whole number: a limit of zero,
+ * a negative one or one that is not a number would otherwise fetch nothing and
+ * report an empty list.
  */
 export function parseLimit(value: string): number {
     const n = Number(value)

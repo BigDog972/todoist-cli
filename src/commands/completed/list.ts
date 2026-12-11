@@ -12,7 +12,7 @@ import {
     formatPaginatedNdjson,
     formatTaskRow,
 } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { resolveProjectRef } from '../../lib/refs.js'
 
 interface CompletedListOptions extends PaginatedViewOptions {
@@ -65,11 +65,7 @@ export async function listCompleted(options: CompletedListOptions): Promise<void
         )
     }
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.tasks
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.tasks)
 
     // The API reads the range in the account's time zone, so default it to the account's today.
     const today =

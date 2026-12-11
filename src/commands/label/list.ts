@@ -11,17 +11,13 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { labelUrl } from '../../lib/urls.js'
 
 export async function listLabels(options: ListLabelsOptions): Promise<void> {
     const api = await getApi()
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.labels
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.labels)
 
     const { results: labels, nextCursor } = await paginate(
         (cursor, limit) =>

@@ -11,7 +11,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
+import { LIMITS, paginate } from '../../lib/pagination.js'
 import { projectUrl } from '../../lib/urls.js'
 
 type ListOptions = PaginatedViewOptions & { personal?: boolean; search?: string }
@@ -20,11 +20,7 @@ export async function listProjects(options: ListOptions): Promise<void> {
     const outputMode = resolveOutputMode(options)
     const api = await getApi()
 
-    const targetLimit = options.all
-        ? Number.MAX_SAFE_INTEGER
-        : options.limit
-          ? parseLimit(options.limit)
-          : LIMITS.projects
+    const targetLimit = options.all ? Number.MAX_SAFE_INTEGER : (options.limit ?? LIMITS.projects)
 
     const { results: projects, nextCursor } = await paginate(
         (cursor, limit) =>
