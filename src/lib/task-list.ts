@@ -12,7 +12,7 @@ import {
     formatPaginatedNdjson,
     formatTaskRow,
 } from './output.js'
-import { LIMITS, paginate } from './pagination.js'
+import { LIMITS, paginate, parseLimit } from './pagination.js'
 import { getProjectIncludingUnjoined, isUnjoinedProject, resolveWorkspaceRef } from './refs.js'
 
 /**
@@ -307,7 +307,7 @@ export async function listTasksForProject(
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : LIMITS.tasks
 
     let tasks: Task[]

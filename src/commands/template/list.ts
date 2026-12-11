@@ -9,7 +9,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { paginate } from '../../lib/pagination.js'
+import { paginate, parseLimit } from '../../lib/pagination.js'
 import { describeTemplateSource } from './helpers.js'
 
 export const TEMPLATE_SOURCE_CHOICES = ['all', 'personal', 'workspace', 'gallery'] as const
@@ -36,7 +36,7 @@ export async function listTemplates(options: ListTemplatesOptions): Promise<void
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : 50
 
     const { results: templates, nextCursor } = await paginate(

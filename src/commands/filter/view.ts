@@ -29,7 +29,7 @@ import {
     formatTaskRow,
     processJsonItem,
 } from '../../lib/output.js'
-import { LIMITS, paginate } from '../../lib/pagination.js'
+import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
 import { fetchProjects } from '../../lib/task-list.js'
 import {
     buildProjectOrder,
@@ -225,7 +225,7 @@ export async function showFilter(nameOrId: string, options: FilterViewOptions): 
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : LIMITS.tasks
 
     const queries = splitFilterQueries(filter.query)

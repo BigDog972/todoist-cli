@@ -9,7 +9,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { paginate } from '../../lib/pagination.js'
+import { paginate, parseLimit } from '../../lib/pagination.js'
 import { resolveTaskRef } from '../../lib/refs.js'
 import {
     type ReminderTypeFilter,
@@ -48,7 +48,7 @@ export async function listReminders(
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : 200
 
     const args = taskId ? { taskId } : {}

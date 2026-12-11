@@ -10,7 +10,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { LIMITS, paginate } from '../../lib/pagination.js'
+import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
 import { resolveProjectRef, resolveTaskRef } from '../../lib/refs.js'
 import { commentUrl, projectCommentUrl } from '../../lib/urls.js'
 import { truncateContent } from './helpers.js'
@@ -33,7 +33,7 @@ export async function listComments(ref: string, options: ListOptions): Promise<v
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : LIMITS.comments
 
     const { results: comments, nextCursor } = await paginate(

@@ -11,7 +11,7 @@ import {
     formatPaginatedJson,
     formatPaginatedNdjson,
 } from '../../lib/output.js'
-import { LIMITS, paginate } from '../../lib/pagination.js'
+import { LIMITS, paginate, parseLimit } from '../../lib/pagination.js'
 import { labelUrl } from '../../lib/urls.js'
 
 export async function listLabels(options: ListLabelsOptions): Promise<void> {
@@ -20,7 +20,7 @@ export async function listLabels(options: ListLabelsOptions): Promise<void> {
     const targetLimit = options.all
         ? Number.MAX_SAFE_INTEGER
         : options.limit
-          ? parseInt(options.limit, 10)
+          ? parseLimit(options.limit)
           : LIMITS.labels
 
     const { results: labels, nextCursor } = await paginate(
